@@ -533,6 +533,29 @@ notebooks/              scratch Colab notebooks, prefixed with your letter (A_, 
 prompt/                 one prompt per member for their AI coding assistant
 ```
 
+## Run the symbolic core
+
+From the repository root, use Python 3.10 or newer. The symbolic core uses the standard library. Install pytest to run its tests.
+
+```bash
+python -m pip install pytest
+python -m pytest -q -rs tests/test_symbolic.py
+```
+
+The overload example runs independently of Gemini, the optimizers, and the demo.
+
+```bash
+python -c "import json; from pathlib import Path; from symbolic import solve_csp; p = json.loads(Path('data/examples/example_overload.json').read_text(encoding='utf-8')); print(solve_csp(p)['reason']['message'])"
+```
+
+Expected output is “You have 9.0 hours of tasks but only 6.0 free hours.”
+
+## Results from the symbolic core
+
+The Person A checkpoint passed 58 tests. An independent exhaustive search agreed with the CSP solver on all 1,200 generated small problems, including 639 feasible cases. The validator accepted the CSP schedule in every feasible case.
+
+The six tests for the three shared examples activate when the kickoff files land. The 20-scenario integration run, optimizer charts, and LLM violation chart are pending the corresponding team code and data.
+
 ## Working in Colab
 
 ```python

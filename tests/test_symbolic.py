@@ -258,6 +258,18 @@ def test_degree_breaks_mrv_tie_in_favor_of_task_with_dependencies():
     ]
 
 
+def test_solver_backtracks_when_earliest_start_leaves_no_valid_completion():
+    day = problem([
+        task("t1"),
+        task("t2", window=block("09:00", "10:30")),
+        task("t3", 60, depends_on=["t1"]),
+        task("t4", depends_on=["t2"]),
+        task("t5"),
+    ], end="11:00")
+    result = assert_valid_solution(day)
+    assert result["nodes"] > len(day["tasks"])
+
+
 def test_solver_returns_empty_schedule_for_day_without_tasks():
     result = assert_valid_solution(problem())
     assert result["schedule"] == []
