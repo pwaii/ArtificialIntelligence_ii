@@ -3,10 +3,12 @@
 import re
 from collections import defaultdict
 from itertools import combinations
+from time import perf_counter
 
 
 SLOT_MIN = 30
 _SLOTS_PER_DAY = 24 * 60 // SLOT_MIN
+_MAX_SEARCH_NODES = 200_000
 
 
 def to_slot(hhmm: str) -> int:
@@ -185,3 +187,177 @@ def _validate_entries(problem: dict, schedule: list) -> list[dict]:
                 event_label = f"{name} ({to_time(event_start)}-{to_time(event_end)})"
                 violations.append(_violation("overlap", [task_id, event_id], f"{label} overlaps {event_label}."))
     return violations
+
+
+def build_domains(problem: dict) -> dict[str, list[int]]:
+    """List the starts that satisfy the day, fixed events, window, and deadline."""
+    free = free_intervals(problem)
+    day_start, day_end = _interval(problem["day"])
+    domains = {}
+    for task in problem["tasks"]:
+        duration = dur_slots(task)
+        window = task["window"]
+        earliest, latest_end = _interval(window) if window is not None else (day_start, day_end)
+        if task["deadline"] is not None:
+            latest_end = min(latest_end, to_slot(task["deadline"]))
+        domains[task["id"]] = [
+            start
+            for free_start, free_end in free
+            for start in range(max(earliest, free_start), min(latest_end, free_end) - duration + 1)
+        ]
+    return domains
+
+
+def check_feasibility(problem: dict) -> dict | None:
+    """Return the first detected obstruction to scheduling all tasks."""
+    tasks = {task["id"]: task for task in problem["tasks"]}
+    prerequisites: dict[str, set[str]] = {}
+    path: list[str] = []
+    active: set[str] = set()
+
+    def visit(task_id: str) -> dict | None:
+        path.append(task_id)
+        active.add(task_id)
+        required = set()
+        for dependency in tasks[task_id]["depends_on"]:
+            if dependency not in tasks:
+                return {
+                    "type": "cycle",
+                    "task_ids": [task_id, dependency],
+                    "message": f"{tasks[task_id]['name']} depends on unknown task {dependency}.",
+                }
+            if dependency in active:
+                cycle = path[path.index(dependency):] + [dependency]
+                names = " → ".join(tasks[key]["name"] for key in cycle)
+                return {"type": "cycle", "task_ids": cycle, "message": f"Dependency cycle: {names}."}
+            if dependency not in prerequisites:
+                reason = visit(dependency)
+                if reason is not None:
+                    return reason
+            required.add(dependency)
+            required.update(prerequisites[dependency])
+        prerequisites[task_id] = required
+        active.remove(task_id)
+        path.pop()
+        return None
+
+    for task_id in tasks:
+        if task_id not in prerequisites:
+            reason = visit(task_id)
+            if reason is not None:
+                return reason
+
+    domains = build_domains(problem)
+    for task_id, task in tasks.items():
+        if not domains[task_id]:
+            return {
+                "type": "empty_domain",
+                "task_ids": [task_id],
+                "message": f"{task['name']} has no valid start time.",
+            }
+
+    available_slots = free_slots(problem)
+    need = sum(task["duration_min"] for task in tasks.values()) / 60
+    have = len(available_slots) * SLOT_MIN / 60
+    if need > have:
+        return {
+            "type": "overload",
+            "need": need,
+            "have": have,
+            "message": f"You have {need:.1f} hours of tasks but only {have:.1f} free hours.",
+        }
+
+    deadlines = defaultdict(list)
+    for task_id, task in tasks.items():
+        if task["deadline"] is not None:
+            deadlines[task["deadline"]].append(task_id)
+
+    due = set()
+    for deadline in sorted(deadlines):
+        for task_id in deadlines[deadline]:
+            due.add(task_id)
+            due.update(prerequisites[task_id])
+        ids = [task_id for task_id in tasks if task_id in due]
+        need = sum(tasks[task_id]["duration_min"] for task_id in ids) / 60
+        deadline_slot = to_slot(deadline)
+        have = sum(slot < deadline_slot for slot in available_slots) * SLOT_MIN / 60
+        if need > have:
+            return {
+                "type": "deadline_capacity",
+                "deadline": deadline,
+                "need": need,
+                "have": have,
+                "task_ids": ids,
+                "message": f"Tasks due by {deadline} need {need:.1f} hours, but only {have:.1f} hours are free by then.",
+            }
+    return None
+
+
+def solve_csp(problem: dict) -> dict:
+    """Find the first valid schedule with MRV and forward checking."""
+    started_at = perf_counter()
+    reason = check_feasibility(problem)
+    if reason is not None:
+        return {"status": "infeasible", "reason": reason}
+
+    domains = build_domains(problem)
+    durations = {task["id"]: dur_slots(task) for task in problem["tasks"]}
+    prerequisites = {task["id"]: set(task["depends_on"]) for task in problem["tasks"]}
+    successors = {task_id: set() for task_id in domains}
+    for task_id, dependencies in prerequisites.items():
+        for dependency_id in dependencies:
+            successors[dependency_id].add(task_id)
+    neighbors = {task_id: prerequisites[task_id] | successors[task_id] for task_id in domains}
+    placement = {}
+    nodes = 0
+    limit_reached = False
+
+    def search(remaining: dict[str, list[int]]) -> bool:
+        nonlocal nodes, limit_reached
+        if not remaining:
+            return True
+        # Every pair has a no-overlap constraint, so precedence edges break MRV ties.
+        task_id = min(remaining, key=lambda key: (len(remaining[key]), -len(neighbors[key] & remaining.keys()), key))
+        for start in remaining[task_id]:
+            if nodes >= _MAX_SEARCH_NODES:
+                limit_reached = True
+                return False
+            nodes += 1
+            end = start + durations[task_id]
+            narrowed = {}
+            for other_id, starts in remaining.items():
+                if other_id == task_id:
+                    continue
+                duration = durations[other_id]
+                if other_id in successors[task_id]:
+                    valid_starts = [other_start for other_start in starts if end <= other_start]
+                elif other_id in prerequisites[task_id]:
+                    valid_starts = [other_start for other_start in starts if other_start + duration <= start]
+                else:
+                    valid_starts = [
+                        other_start for other_start in starts
+                        if not _overlaps(start, end, other_start, other_start + duration)
+                    ]
+                if not valid_starts:
+                    break
+                narrowed[other_id] = valid_starts
+            else:
+                placement[task_id] = start
+                if search(narrowed):
+                    return True
+                del placement[task_id]
+                if limit_reached:
+                    return False
+        return False
+
+    if search(domains):
+        return {
+            "status": "ok",
+            "schedule": slots_to_schedule(placement, problem),
+            "runtime_s": perf_counter() - started_at,
+            "nodes": nodes,
+        }
+    message = "No schedule satisfies all constraints."
+    if limit_reached:
+        message = f"Search reached its {_MAX_SEARCH_NODES:,}-node limit without finding a schedule."
+    return {"status": "infeasible", "reason": {"type": "no_solution", "message": message}}

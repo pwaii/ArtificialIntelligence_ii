@@ -184,3 +184,171 @@ def test_touching_constraints_and_extra_keys_are_valid():
     day["reference_schedule"] = schedule
     schedule[0]["extra"] = True
     assert symbolic.validate(day, schedule) == []
+
+
+def test_domains_combine_day_events_window_and_deadline():
+    day = problem(
+        [
+            task("t1", 60),
+            task("t2", 60, window=block("08:30", "14:00"), deadline="11:00"),
+            task("t3", deadline="08:00"),
+            task("t4", window=block("07:00", "09:00")),
+        ],
+        events=[event("e1", "09:30", "10:00"), event("e2", "12:00", "12:30")],
+        end="13:00",
+    )
+    before = deepcopy(day)
+    assert symbolic.build_domains(day) == {
+        "t1": [16, 17, 20, 21, 22],
+        "t2": [17, 20],
+        "t3": [],
+        "t4": [16, 17],
+    }
+    assert day == before
+
+
+def test_domains_require_a_contiguous_gap_for_the_whole_task():
+    day = problem([task("t1", 60)], [event("e1", "08:30", "09:00")], end="09:30")
+    assert symbolic.free_slots(day) == {16, 18}
+    assert symbolic.build_domains(day) == {"t1": []}
+
+
+def test_domains_for_empty_day_and_time_at_midnight():
+    assert symbolic.build_domains(problem()) == {}
+    assert symbolic.build_domains(problem([task("t1")], start="23:30", end="24:00")) == {"t1": [47]}
+
+
+def assert_valid_solution(day):
+    before = deepcopy(day)
+    result = symbolic.solve_csp(day)
+    assert set(result) == {"status", "schedule", "runtime_s", "nodes"}
+    assert result["status"] == "ok"
+    assert result["runtime_s"] >= 0
+    assert symbolic.validate(day, result["schedule"]) == []
+    assert day == before
+    return result
+
+
+@pytest.mark.parametrize("number", [1, 2, 3])
+def test_solve_team_examples(number):
+    assert_valid_solution(read_reference(number))
+
+
+@pytest.mark.parametrize("fixed_window", ["prerequisite", "successor"])
+def test_solver_prunes_predecessor_and_successor_domains(fixed_window):
+    prerequisite_window = block("08:00", "08:30") if fixed_window == "prerequisite" else None
+    successor_window = block("08:30", "09:00") if fixed_window == "successor" else None
+    day = problem([
+        task("t1", window=prerequisite_window),
+        task("t2", depends_on=["t1"], window=successor_window),
+        task("t3"),
+    ])
+    result = assert_valid_solution(day)
+    assert result["schedule"] == [
+        entry("t1", "08:00", "08:30"), entry("t2", "08:30", "09:00"), entry("t3", "09:00", "09:30"),
+    ]
+    assert result["nodes"] == 3
+    assert assert_valid_solution(day)["schedule"] == result["schedule"]
+
+
+def test_degree_breaks_mrv_tie_in_favor_of_task_with_dependencies():
+    day = problem([task("t1"), task("t2"), task("t3", depends_on=["t2"])], end="09:30")
+    assert assert_valid_solution(day)["schedule"] == [
+        entry("t2", "08:00", "08:30"), entry("t1", "08:30", "09:00"), entry("t3", "09:00", "09:30"),
+    ]
+
+
+def test_solver_returns_empty_schedule_for_day_without_tasks():
+    result = assert_valid_solution(problem())
+    assert result["schedule"] == []
+    assert result["nodes"] == 0
+
+
+def test_solver_reports_exhausted_search_separately_from_a_budget_stop(monkeypatch):
+    day = problem([
+        task("t1", window=block("08:00", "08:30")),
+        task("t2", window=block("08:00", "08:30")),
+    ])
+    assert symbolic.solve_csp(day) == {
+        "status": "infeasible",
+        "reason": {"type": "no_solution", "message": "No schedule satisfies all constraints."},
+    }
+    monkeypatch.setattr(symbolic, "_MAX_SEARCH_NODES", 1)
+    limited = symbolic.solve_csp(problem([task("t1"), task("t2")]))
+    assert limited["status"] == "infeasible"
+    assert limited["reason"]["type"] == "no_solution"
+    assert "limit" in limited["reason"]["message"]
+
+
+def test_cycle_takes_precedence_and_reports_only_the_closed_path():
+    day = problem(
+        [task("t1", depends_on=["t2"]), task("t2", depends_on=["t3"]), task("t3", depends_on=["t2"])],
+        events=[event("e1", "08:00", "22:00")],
+    )
+    reason = symbolic.check_feasibility(day)
+    assert reason["type"] == "cycle"
+    assert reason["task_ids"] == ["t2", "t3", "t2"]
+    assert "Task t2" in reason["message"]
+    assert symbolic.solve_csp(day) == {"status": "infeasible", "reason": reason}
+
+
+def test_unknown_prerequisite_is_a_cycle_type_error():
+    day = problem([task("t1", depends_on=["t9"])])
+    reason = symbolic.check_feasibility(day)
+    assert reason["type"] == "cycle"
+    assert reason["task_ids"] == ["t1", "t9"]
+    assert "unknown task t9" in reason["message"]
+    assert symbolic.solve_csp(day) == {"status": "infeasible", "reason": reason}
+
+
+def test_empty_domain_takes_precedence_over_overload():
+    day = problem([task("t1", 60), task("t2")], end="08:30")
+    reason = symbolic.check_feasibility(day)
+    assert reason == {"type": "empty_domain", "task_ids": ["t1"], "message": "Task t1 has no valid start time."}
+    assert symbolic.solve_csp(day) == {"status": "infeasible", "reason": reason}
+
+
+def test_overload_example_reports_hours():
+    day = json.loads((EXAMPLES / "example_overload.json").read_text(encoding="utf-8"))
+    before = deepcopy(day)
+    reason = symbolic.check_feasibility(day)
+    assert reason == {
+        "type": "overload",
+        "need": 9.0,
+        "have": 6.0,
+        "message": "You have 9.0 hours of tasks but only 6.0 free hours.",
+    }
+    assert type(reason["need"]) is type(reason["have"]) is float
+    assert symbolic.solve_csp(day) == {"status": "infeasible", "reason": reason}
+    assert day == before
+
+
+def test_deadline_capacity_counts_earlier_tasks_and_unique_transitive_prerequisites():
+    day = problem(
+        [
+            task("t1"),
+            task("t2", depends_on=["t1"]),
+            task("t3", deadline="09:00"),
+            task("t4", deadline="10:00", depends_on=["t1", "t2"]),
+            task("t5", deadline="10:00", depends_on=["t2"]),
+            task("t6", deadline="11:00"),
+        ],
+        [event("e1", "09:00", "09:30")],
+    )
+    reason = symbolic.check_feasibility(day)
+    assert reason["type"] == "deadline_capacity"
+    assert reason["deadline"] == "10:00"
+    assert reason["need"] == 2.5
+    assert reason["have"] == 1.5
+    assert reason["task_ids"] == ["t1", "t2", "t3", "t4", "t5"]
+    assert "10:00" in reason["message"]
+    assert symbolic.solve_csp(day) == {"status": "infeasible", "reason": reason}
+
+
+def test_exact_deadline_capacity_and_shared_prerequisite_are_feasible():
+    day = problem([
+        task("t1"), task("t2", deadline="09:30", depends_on=["t1"]),
+        task("t3", deadline="09:30", depends_on=["t1"]),
+    ], end="09:30")
+    assert symbolic.check_feasibility(day) is None
+    assert_valid_solution(day)
