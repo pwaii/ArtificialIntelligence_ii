@@ -1,6 +1,8 @@
 """Time conversion, hard-constraint validation, and scheduling."""
 
 import re
+from collections import defaultdict
+from itertools import combinations
 
 
 SLOT_MIN = 30
@@ -79,3 +81,107 @@ def slots_to_schedule(placement: dict[str, int], problem: dict) -> list:
         }
         for task_id, start in sorted(placement.items(), key=lambda item: item[1])
     ]
+
+
+def _overlaps(start: int, end: int, other_start: int, other_end: int) -> bool:
+    return start < other_end and other_start < end
+
+
+def _violation(kind: str, task_ids: list[str], message: str) -> dict:
+    return {"type": kind, "task_ids": task_ids, "message": message}
+
+
+def validate(problem: dict, schedule: list) -> list[dict]:
+    """Report hard-constraint violations, including malformed JSON input."""
+    if not isinstance(schedule, list):
+        return [_violation("bad_format", [], "The schedule must be a JSON list.")]
+    try:
+        return _validate_entries(problem, schedule)
+    except (KeyError, TypeError, ValueError) as error:
+        return [_violation("bad_format", [], f"Invalid scheduling problem: {error}")]
+
+
+def _validate_entries(problem: dict, schedule: list) -> list[dict]:
+    violations = []
+    entries = []
+    by_task = defaultdict(list)
+    for index, entry in enumerate(schedule, start=1):
+        task_id = entry.get("task_id") if isinstance(entry, dict) else None
+        if not isinstance(task_id, str):
+            violations.append(_violation("bad_format", [], f"Entry {index} needs a text task_id."))
+            continue
+        try:
+            start, end = _interval(entry)
+            if start >= end:
+                raise ValueError("start must be earlier than end")
+        except (KeyError, ValueError) as error:
+            violations.append(_violation("bad_format", [task_id], f"Entry {index} ({task_id}): {error}."))
+            continue
+        entries.append((task_id, start, end))
+        by_task[task_id].append((start, end))
+
+    tasks = {task["id"]: task for task in problem["tasks"]}
+    events = [(event["id"], event["name"], *_interval(event)) for event in problem["fixed_events"]]
+    day_start, day_end = _interval(problem["day"])
+    names = {task_id: task["name"] for task_id, task in tasks.items()}
+
+    for task_id, _, _ in entries:
+        if task_id not in tasks:
+            violations.append(_violation("unknown_task", [task_id], f"Unknown task: {task_id}."))
+    for task_id, intervals in by_task.items():
+        if len(intervals) > 1:
+            name = names.get(task_id, task_id)
+            violations.append(_violation("duplicate_task", [task_id], f"{name} is scheduled {len(intervals)} times."))
+    for task_id in tasks:
+        if task_id not in by_task:
+            violations.append(_violation("missing_task", [task_id], f"{names[task_id]} is missing from the schedule."))
+
+    def describe(task_id, start, end):
+        return f"{names.get(task_id, task_id)} ({to_time(start)}-{to_time(end)})"
+
+    for task_id, start, end in entries:
+        task = tasks.get(task_id)
+        label = describe(task_id, start, end)
+        if task is not None and end - start != dur_slots(task):
+            minutes = task["duration_min"]
+            violations.append(_violation("wrong_duration", [task_id], f"{label} needs {minutes} minutes."))
+        if start < day_start or end > day_end:
+            day = problem["day"]
+            violations.append(_violation("outside_day", [task_id], f"{label} is outside {day['start']}-{day['end']}."))
+        if task is None:
+            continue
+        window = task["window"]
+        if window is not None:
+            window_start, window_end = _interval(window)
+            if start < window_start or end > window_end:
+                message = f"{label} is outside its window {window['start']}-{window['end']}."
+                violations.append(_violation("outside_window", [task_id], message))
+        deadline = task["deadline"]
+        if deadline is not None and end > to_slot(deadline):
+            violations.append(_violation("missed_deadline", [task_id], f"{label} ends after its {deadline} deadline."))
+
+    for task_id, start, end in entries:
+        if task_id not in tasks:
+            continue
+        for prerequisite in tasks[task_id]["depends_on"]:
+            if prerequisite not in tasks:
+                continue
+            for prereq_start, prereq_end in by_task.get(prerequisite, ()):
+                if prereq_end > start:
+                    label = describe(task_id, start, end)
+                    dependency = describe(prerequisite, prereq_start, prereq_end)
+                    violations.append(_violation("broken_dependency", [task_id, prerequisite],
+                                                 f"{label} starts before {dependency} finishes."))
+
+    for (task_id, start, end), (other_id, other_start, other_end) in combinations(entries, 2):
+        if _overlaps(start, end, other_start, other_end):
+            left = describe(task_id, start, end)
+            right = describe(other_id, other_start, other_end)
+            violations.append(_violation("overlap", [task_id, other_id], f"{left} overlaps {right}."))
+    for task_id, start, end in entries:
+        for event_id, name, event_start, event_end in events:
+            if event_start < event_end and _overlaps(start, end, event_start, event_end):
+                label = describe(task_id, start, end)
+                event_label = f"{name} ({to_time(event_start)}-{to_time(event_end)})"
+                violations.append(_violation("overlap", [task_id, event_id], f"{label} overlaps {event_label}."))
+    return violations
