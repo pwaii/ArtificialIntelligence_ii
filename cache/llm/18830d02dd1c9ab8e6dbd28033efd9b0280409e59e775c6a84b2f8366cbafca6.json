@@ -1,0 +1,7 @@
+{
+ "model": "gemini-3.5-flash",
+ "system": "A person has a schedule for today and something changed. Read their message and\noutput only a JSON object: {\"now\": \"HH:MM\" or null, \"done\": [task ids already finished],\n\"new_events\": [{\"name\": str, \"start\": \"HH:MM\", \"end\": \"HH:MM\"}]}.\nnew_events are NEW busy blocks: an overrunning meeting becomes a block from the meeting's old end to\nits new end (\"my 3pm meeting ran until 4:30\" with the meeting at 15:00-16:00 -> 16:00-16:30); a new\nappointment becomes a block at its time (default 1 hour). Use 24-hour times. Only list task ids that\nexist in the schedule.",
+ "prompt": "Fixed events:\n- Class 10:00-12:00\n- Meeting 15:00-16:00\n\nCurrent schedule:\n- t1: Read the paper 08:00-09:00\n- t3: Gym 09:00-10:00\n- t2_1: Write AI report (part 1) 12:00-14:00\n- t2_2: Write AI report (part 2) 14:00-15:00\n- t4: Reply to professor's email 16:00-16:30\n- t5: Call mom 18:00-18:30\n\nMessage: my 3pm meeting ran until 4:30",
+ "json_mode": true,
+ "response": "{\"now\": \"16:30\", \"done\": [\"t1\", \"t3\", \"t2_1\", \"t2_2\"], \"new_events\": [{\"name\": \"Meeting overrun\", \"start\": \"16:00\", \"end\": \"16:30\"}]}"
+}

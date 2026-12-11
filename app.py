@@ -54,8 +54,11 @@ def plan(problem: dict, method: str = "sa", seed: int = 0) -> dict:
             optimized = None
         if optimized and optimized.get("status") == "ok":
             result = {**optimized, "method": method, "csp_schedule": csp["schedule"]}
-        else:
+        elif optimized is None:
             result["note"] = f"Optimizer '{method}' is not available yet, so this is the CSP's first valid schedule."
+        else:
+            result["note"] = (f"Optimizer '{method}' could not find a better valid order, "
+                              "so this is the CSP's first valid schedule.")
     breakdown = _cost_breakdown(problem, result["schedule"])
     if breakdown is not None:
         result["cost_breakdown"] = breakdown
@@ -173,7 +176,7 @@ def build_ui():
         try:
             problem = llm.extract(text)
         except Exception as error:  # show any extraction/API problem in the UI
-            return gr.update(), gr.update(), f"### ❌ Extraction failed\n{error}", None
+            return gr.update(), gr.update(), f"### ❌ Extraction failed\n{error}", gr.update()
         tasks_df, events_df = problem_to_tables(problem)
         return tasks_df, events_df, "Check the tasks and fixed events below, fix anything wrong, then press **Plan my day**.", problem
 
@@ -189,29 +192,36 @@ def build_ui():
         return timeline(problem, result["schedule"]), _status_markdown(result), problem, result["schedule"]
 
     def on_replan(text, now, problem, schedule):
+        unchanged = (gr.update(), gr.update())  # chart, events table
         if not problem or not schedule:
-            return gr.update(), "Plan your day first.", problem, schedule
+            return *unchanged, "Plan your day first.", problem, schedule
         if optimize is None or not hasattr(optimize, "replan"):
-            return gr.update(), "Re-planning needs `optimize.replan` from Person B, which isn't merged yet.", problem, schedule
+            return *unchanged, "Re-planning needs `optimize.replan` from Person B.", problem, schedule
+        typed_now = None
+        if (now or "").strip():
+            try:
+                typed_now = llm._norm_time(now, "up", "Time now")
+            except ValueError:
+                return *unchanged, "### ❌ Write the time now as HH:MM, for example 16:30.", problem, schedule
         try:
             change = llm.extract_change(text, problem, schedule)
         except Exception as error:
-            return gr.update(), f"### ❌ Couldn't understand the change\n{error}", problem, schedule
-        if now.strip():
-            change["now"] = llm._norm_time(now, "up", "now")
-        if not change["now"]:
-            change["now"] = problem["day"]["start"]
+            return *unchanged, f"### ❌ Couldn't understand the change\n{error}", problem, schedule
+        change["now"] = typed_now or change["now"]
+        if not change["now"]:  # without a time we can't tell which tasks already happened
+            return *unchanged, "### ❌ What time is it now? Fill in **Time now** (HH:MM) and re-plan.", problem, schedule
         try:
             result = optimize.replan(problem, schedule, change)
         except NotImplementedError:
-            return gr.update(), "Person B's `replan` is still a stub.", problem, schedule
-        new_problem = {**problem, "fixed_events": problem["fixed_events"] + change["new_events"]}
+            return *unchanged, "Person B's `replan` is still a stub.", problem, schedule
         if result.get("status") != "ok":
-            return gr.update(), _status_markdown(result), problem, schedule
+            return *unchanged, _status_markdown(result), problem, schedule
+        new_problem = {**problem, "fixed_events": problem["fixed_events"] + change["new_events"]}
         result["violations"] = symbolic.validate(new_problem, result["schedule"])
         summary = (f"**Change understood:** now {change['now']}, done {change['done'] or 'nothing'}, new busy "
                    + (", ".join(f"{e['name']} {e['start']}-{e['end']}" for e in change["new_events"]) or "none"))
         return (timeline(new_problem, result["schedule"], set(result.get("moved", []))),
+                problem_to_tables(new_problem)[1],
                 summary + "\n\n" + _status_markdown(result), new_problem, result["schedule"])
 
     with gr.Blocks(title="BrainDump → Perfect Day") as demo:
@@ -241,7 +251,7 @@ def build_ui():
         plan_btn.click(on_plan, [tasks_table, events_table, method, problem_state],
                        [chart, result_md, problem_state, schedule_state])
         replan_btn.click(on_replan, [change_text, now, problem_state, schedule_state],
-                         [chart, result_md, problem_state, schedule_state])
+                         [chart, events_table, result_md, problem_state, schedule_state])
     return demo
 
 

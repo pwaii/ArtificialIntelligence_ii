@@ -223,10 +223,12 @@ def normalize_problem(raw) -> dict:
         deadline = task.get("deadline")
         window = task.get("window")
         if isinstance(window, dict):
-            window = {
-                "start": _norm_time(window.get("start"), "up", label + " window"),
-                "end": _norm_time(window.get("end"), "down", label + " window"),
-            }
+            raw_start, raw_end = window.get("start"), window.get("end")
+            window = {"start": _norm_time(raw_start, "up", label + " window"),
+                      "end": _norm_time(raw_end, "down", label + " window")}
+            if window["start"] >= window["end"]:  # e.g. 09:15-09:45 rounds inward to nothing: round outward
+                window = {"start": _norm_time(raw_start, "down", label + " window"),
+                          "end": _norm_time(raw_end, "up", label + " window")}
             if window["start"] >= window["end"]:
                 raise ValueError(f"{label}: window start must be before window end.")
         elif window not in (None, ""):
@@ -257,7 +259,12 @@ def normalize_problem(raw) -> dict:
             raise ValueError(f"Task {task['id']} depends on unknown task id(s) {unknown}.")
         if task["id"] in task["depends_on"]:
             raise ValueError(f"Task {task['id']} depends on itself.")
-    return split_long_tasks({"day": dict(DAY), "fixed_events": events, "tasks": tasks})
+    problem = split_long_tasks({"day": dict(DAY), "fixed_events": events, "tasks": tasks})
+    ids = [task["id"] for task in problem["tasks"]]
+    clashes = sorted({task_id for task_id in ids if ids.count(task_id) > 1})
+    if clashes:
+        raise ValueError(f"Splitting long tasks created duplicate ids {clashes}; rename those tasks.")
+    return problem
 
 
 def split_long_tasks(problem: dict) -> dict:
@@ -495,9 +502,10 @@ def _parse_baseline_reply(reply: str) -> dict:
 def map_named_schedule(entries, problem: dict) -> list:
     """Turn [{"task": name, "start", "end"}] into schedule JSON with the problem's task ids.
 
-    Names are matched to the problem's tasks (split parts grouped back under their original task).
-    A matched block for a split task is cut into its parts back to back, so it is graded against the
-    official ground truth. Unmatched entries keep a made-up id, so validate reports them as unknown.
+    Names are matched to the problem's tasks, with split parts grouped back under their original task.
+    A long task may come as one block or several; its blocks (in time order) are cut into the official
+    parts back to back, so it is graded against the ground truth like our system. Unmatched entries keep
+    a made-up id, so validate reports them as unknown.
     """
     if not isinstance(entries, list):
         return entries  # garbage: let validate report bad_format
@@ -508,39 +516,52 @@ def map_named_schedule(entries, problem: dict) -> list:
                                           "duration_min": 0, "context": task["context"], "parts": []})
         group["duration_min"] += task["duration_min"]
         group["parts"].append(task)
-    named = []
+    named, slots = [], {}
     for index, entry in enumerate(entries):
         name = (entry.get("task") or entry.get("name") or entry.get("task_id") or "") if isinstance(entry, dict) else ""
-        minutes = None
         try:
-            minutes = (symbolic.to_slot(entry["end"]) - symbolic.to_slot(entry["start"])) * symbolic.SLOT_MIN
-        except (KeyError, TypeError, ValueError):
+            slots[index] = (symbolic.to_slot(entry["start"]), symbolic.to_slot(entry["end"]))
+        except (KeyError, TypeError, ValueError, AttributeError):
             pass
-        named.append({"id": f"llm{index}", "name": str(name), "duration_min": minutes, "context": None})
+        minutes = (slots[index][1] - slots[index][0]) * symbolic.SLOT_MIN if index in slots else None
+        named.append({"id": f"llm{index}", "name": re.sub(r"\s*\(?part \d+\)?\s*$", "", str(name), flags=re.I),
+                      "duration_min": minutes, "context": None})
     mapping = match_tasks(named, list(parents.values()))
-    schedule = []
+    # second pass: extra blocks of a task that has several parts (the model split it itself)
+    multi = [group for group in parents.values() if len(group["parts"]) > 1]
+    for item in named:
+        if item["id"] not in mapping and multi:
+            best = max(multi, key=lambda group: _similarity({**item, "duration_min": None}, group))
+            if _similarity({**item, "duration_min": None}, best) >= 0.45:
+                mapping[item["id"]] = best["id"]
+
+    schedule, blocks = [], {}
     for index, entry in enumerate(entries):
+        parent_id = mapping.get(f"llm{index}")
         if not isinstance(entry, dict):
             schedule.append(entry)
-            continue
-        parent_id = mapping.get(f"llm{index}")
-        if parent_id is None:
+        elif parent_id is None:
             schedule.append({"task_id": f"unmatched: {named[index]['name']}", "start": entry.get("start"),
                              "end": entry.get("end")})
-            continue
-        parts = parents[parent_id]["parts"]
-        try:
-            cursor, end = symbolic.to_slot(entry["start"]), symbolic.to_slot(entry["end"])
-        except (KeyError, TypeError, ValueError):
-            schedule.append({"task_id": parts[0]["id"], "start": entry.get("start"), "end": entry.get("end")})
-            continue
-        for k, part in enumerate(parts):
-            part_end = end if k == len(parts) - 1 else min(end, cursor + symbolic.dur_slots(part))
-            if part_end <= cursor:
-                break  # block too short: the remaining parts count as missing
-            schedule.append({"task_id": part["id"], "start": symbolic.to_time(cursor), "end": symbolic.to_time(part_end)})
-            cursor = part_end
-    return schedule
+        elif index not in slots:
+            schedule.append({"task_id": parents[parent_id]["parts"][0]["id"], "start": entry.get("start"),
+                             "end": entry.get("end")})
+        else:
+            blocks.setdefault(parent_id, []).append(slots[index])
+    for parent_id, spans in blocks.items():
+        parts = list(parents[parent_id]["parts"])
+        spans.sort()
+        for b, (cursor, end) in enumerate(spans):
+            last_block = b == len(spans) - 1
+            while parts and cursor < end:
+                part = parts.pop(0)
+                part_end = end if (last_block and not parts) else min(end, cursor + symbolic.dur_slots(part))
+                schedule.append({"task_id": part["id"], "start": symbolic.to_time(cursor), "end": symbolic.to_time(part_end)})
+                cursor = part_end
+            if cursor < end:  # more blocks than parts: the extra time is an unknown task
+                schedule.append({"task_id": f"extra: {parents[parent_id]['name']}", "start": symbolic.to_time(cursor),
+                                 "end": symbolic.to_time(end)})
+    return sorted(schedule, key=lambda e: str(e.get("start")) if isinstance(e, dict) else "")
 
 
 def llm_baseline(text: str, problem: dict, given_tasks: bool = False) -> dict:

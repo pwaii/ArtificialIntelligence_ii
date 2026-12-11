@@ -270,3 +270,34 @@ def test_map_named_schedule_cuts_long_blocks_into_parts():
     kinds = sorted(v["type"] for v in symbolic.validate(problem, schedule))
     assert kinds == ["missing_task", "unknown_task"]  # Call mom missing, Walk the dog unknown
     assert llm.map_named_schedule("not a list", problem) == "not a list"
+
+
+def test_map_named_schedule_accepts_a_long_task_in_two_blocks():
+    problem = llm.normalize_problem({"tasks": [
+        {"id": "t1", "name": "Write AI report", "duration_min": 180, "context": "writing"},
+        {"id": "t2", "name": "Call mom", "duration_min": 30, "context": "personal"},
+    ]})
+    entries = [{"task": "Write AI report (part 1)", "start": "08:00", "end": "10:00"},
+               {"task": "Call mom", "start": "10:00", "end": "10:30"},
+               {"task": "Write AI report part 2", "start": "13:00", "end": "14:00"}]
+    schedule = llm.map_named_schedule(entries, problem)
+    assert [(e["task_id"], e["start"], e["end"]) for e in schedule] == [
+        ("t1_1", "08:00", "10:00"), ("t2", "10:00", "10:30"), ("t1_2", "13:00", "14:00")]
+    assert symbolic.validate(problem, schedule) == []
+
+
+def test_normalize_rounds_short_window_outward_and_rejects_id_clash():
+    problem = llm.normalize_problem({"tasks": [{"id": "t1", "name": "Call bank", "duration_min": 30,
+                                                "window": {"start": "09:15", "end": "09:45"}}]})
+    assert problem["tasks"][0]["window"] == {"start": "09:00", "end": "10:00"}
+    with pytest.raises(ValueError, match="duplicate"):
+        llm.normalize_problem({"tasks": [{"id": "t2", "name": "Write", "duration_min": 180},
+                                         {"id": "t2_1", "name": "Other", "duration_min": 30}]})
+
+
+def test_plan_says_when_an_optimizer_ran_but_failed(monkeypatch):
+    problem = llm.normalize_problem({"tasks": [{"id": "t1", "name": "Read", "duration_min": 60}]})
+    monkeypatch.setattr(app.optimize, "simulated_annealing",
+                        lambda problem, seed=0: {"status": "infeasible", "reason": {"type": "no_solution"}})
+    result = app.plan(problem, "sa")
+    assert result["status"] == "ok" and "could not find" in result["note"]
