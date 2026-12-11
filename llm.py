@@ -11,6 +11,7 @@ import os
 import re
 import time
 from copy import deepcopy
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import symbolic
@@ -124,7 +125,7 @@ def call_llm(prompt: str, system: str | None = None, json_mode: bool = True) -> 
                     raise QuotaExhausted(
                         f"Daily free-tier quota for {GEMINI_MODEL} is used up on every key"
                         + (f" (resets in about {int(reset.group(1)) / 3600:.1f} h)" if reset else "")
-                        + ". Cached replies still work; rerun later, or add GEMINI_API_KEY_2 to .env."
+                        + ". Cached replies still work; rerun later, or add another key to .env (GEMINI_API_KEY_3, _4, ...)."
                     ) from None
                 continue
             attempt += 1
@@ -414,6 +415,46 @@ def extract_change(text: str, problem: dict, schedule: list) -> dict:
     return {"now": now, "done": done, "new_events": new_events}
 
 
+# --------------------------------------------------------------------------- matching names to ids
+
+
+_STOPWORDS = {"the", "a", "an", "my", "to", "do", "for", "with", "at", "on", "of", "and", "some", "up", "go"}
+
+
+def _words(name: str) -> set:
+    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", name) if w not in _STOPWORDS} or set(name.split())
+
+
+def _similarity(a: dict, b: dict) -> float:
+    """Half character similarity, half shared meaningful words, plus small bonuses for the same context
+    and duration. Paraphrased brain dumps change wording ("Phone mom" vs "Call mom")."""
+    name_a, name_b = str(a["name"]).lower().strip(), str(b["name"]).lower().strip()
+    words_a, words_b = _words(name_a), _words(name_b)
+    overlap = len(words_a & words_b) / min(len(words_a), len(words_b)) if words_a and words_b else 0.0
+    score = 0.5 * SequenceMatcher(None, name_a, name_b).ratio() + 0.5 * overlap
+    if a.get("context") is not None:
+        score += 0.15 * (a.get("context") == b.get("context"))
+    score += 0.1 * (a.get("duration_min") is not None and a.get("duration_min") == b.get("duration_min"))
+    return score
+
+
+def match_tasks(extracted: list, truth: list, threshold: float = 0.45) -> dict:
+    """Greedy best match. Returns {extracted_id: true_id} for pairs scoring >= threshold."""
+    pairs = sorted(
+        ((_similarity(e, t), e["id"], t["id"]) for e in extracted for t in truth),
+        reverse=True,
+    )
+    mapping, used = {}, set()
+    for score, extracted_id, true_id in pairs:
+        if score < threshold:
+            break
+        if extracted_id not in mapping and true_id not in used:
+            mapping[extracted_id] = true_id
+            used.add(true_id)
+    return mapping
+
+
+
 # --------------------------------------------------------------------------- LLM-alone baseline
 
 BASELINE_SYSTEM = """You are a helpful day-planning assistant. Make a schedule for today between
@@ -424,13 +465,16 @@ If it is impossible to fit everything, set "feasible" to false, say why in "note
 your best attempt."""
 
 
-def llm_baseline(text: str, problem: dict) -> dict:
-    """Ask Gemini alone for a schedule. Returns feasible claim, note, schedule (or raw text), raw reply."""
-    tasks = "\n".join(f"- {task['id']}: {task['name']} ({task['duration_min']} min)" for task in problem["tasks"])
-    events = "\n".join(f"- {event['name']} {event['start']}-{event['end']}" for event in problem["fixed_events"])
-    prompt = (f"My brain dump for today:\n{text}\n\nTasks (use these ids):\n{tasks}\n\n"
-              f"Fixed events:\n{events or '- none'}\n\nMake me a schedule.")
-    reply = call_llm(prompt, system=BASELINE_SYSTEM)
+BASELINE_DUMP_SYSTEM = """You are a helpful day-planning assistant. Read the person's brain dump and
+make a schedule for today between 08:00 and 22:00 that respects everything they said. Output only a
+JSON object:
+{"feasible": true or false, "note": "one short sentence", "schedule": [{"task": "short task name", "start": "HH:MM", "end": "HH:MM"}, ...]}
+Include every task they mentioned exactly once, each as one continuous block, and do not list the
+fixed events (classes, meetings, appointments) as tasks. Use 24-hour times on half hours. If it is
+impossible to fit everything, set "feasible" to false, say why in "note", and still give your best attempt."""
+
+
+def _parse_baseline_reply(reply: str) -> dict:
     try:
         data = parse_json(reply)
     except ValueError:
@@ -448,6 +492,79 @@ def llm_baseline(text: str, problem: dict) -> dict:
     }
 
 
-def llm_make_schedule(text: str, problem: dict) -> list:
-    """LLM-alone baseline: brain dump + ground-truth task ids -> schedule JSON (best effort, may be invalid)."""
-    return llm_baseline(text, problem)["schedule"]
+def map_named_schedule(entries, problem: dict) -> list:
+    """Turn [{"task": name, "start", "end"}] into schedule JSON with the problem's task ids.
+
+    Names are matched to the problem's tasks (split parts grouped back under their original task).
+    A matched block for a split task is cut into its parts back to back, so it is graded against the
+    official ground truth. Unmatched entries keep a made-up id, so validate reports them as unknown.
+    """
+    if not isinstance(entries, list):
+        return entries  # garbage: let validate report bad_format
+    parents = {}
+    for task in problem["tasks"]:
+        key = task["parent"] or task["id"]
+        group = parents.setdefault(key, {"id": key, "name": task["name"].split(" (part ")[0],
+                                          "duration_min": 0, "context": task["context"], "parts": []})
+        group["duration_min"] += task["duration_min"]
+        group["parts"].append(task)
+    named = []
+    for index, entry in enumerate(entries):
+        name = (entry.get("task") or entry.get("name") or entry.get("task_id") or "") if isinstance(entry, dict) else ""
+        minutes = None
+        try:
+            minutes = (symbolic.to_slot(entry["end"]) - symbolic.to_slot(entry["start"])) * symbolic.SLOT_MIN
+        except (KeyError, TypeError, ValueError):
+            pass
+        named.append({"id": f"llm{index}", "name": str(name), "duration_min": minutes, "context": None})
+    mapping = match_tasks(named, list(parents.values()))
+    schedule = []
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            schedule.append(entry)
+            continue
+        parent_id = mapping.get(f"llm{index}")
+        if parent_id is None:
+            schedule.append({"task_id": f"unmatched: {named[index]['name']}", "start": entry.get("start"),
+                             "end": entry.get("end")})
+            continue
+        parts = parents[parent_id]["parts"]
+        try:
+            cursor, end = symbolic.to_slot(entry["start"]), symbolic.to_slot(entry["end"])
+        except (KeyError, TypeError, ValueError):
+            schedule.append({"task_id": parts[0]["id"], "start": entry.get("start"), "end": entry.get("end")})
+            continue
+        for k, part in enumerate(parts):
+            part_end = end if k == len(parts) - 1 else min(end, cursor + symbolic.dur_slots(part))
+            if part_end <= cursor:
+                break  # block too short: the remaining parts count as missing
+            schedule.append({"task_id": part["id"], "start": symbolic.to_time(cursor), "end": symbolic.to_time(part_end)})
+            cursor = part_end
+    return schedule
+
+
+def llm_baseline(text: str, problem: dict, given_tasks: bool = False) -> dict:
+    """Ask Gemini alone for a schedule.
+
+    given_tasks=False (default): Gemini sees only the brain dump, names its own tasks, and the
+    names are matched to the problem's ids for grading. given_tasks=True: Gemini also gets the
+    task ids, durations and fixed events. Returns feasible claim, note, schedule, raw reply.
+    """
+    if not given_tasks:
+        reply = call_llm(f"My brain dump for today:\n{text}\n\nMake me a schedule.", system=BASELINE_DUMP_SYSTEM)
+        answer = _parse_baseline_reply(reply)
+        answer["llm_schedule"] = answer["schedule"]
+        answer["schedule"] = map_named_schedule(answer["schedule"], problem)
+        return answer
+    tasks = "\n".join(f"- {task['id']}: {task['name']} ({task['duration_min']} min)" for task in problem["tasks"])
+    events = "\n".join(f"- {event['name']} {event['start']}-{event['end']}" for event in problem["fixed_events"])
+    prompt = (f"My brain dump for today:\n{text}\n\nTasks (use these ids):\n{tasks}\n\n"
+              f"Fixed events:\n{events or '- none'}\n\nMake me a schedule.")
+    return _parse_baseline_reply(call_llm(prompt, system=BASELINE_SYSTEM))
+
+
+def llm_make_schedule(text: str, problem: dict, given_tasks: bool = False) -> list:
+    """LLM-alone baseline -> schedule JSON with the problem's ids (best effort, may be invalid).
+
+    By default Gemini sees only the brain dump; ``problem`` is used only to map its task names to ids."""
+    return llm_baseline(text, problem, given_tasks)["schedule"]

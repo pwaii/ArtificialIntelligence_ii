@@ -90,49 +90,72 @@ def run(method: str):
     return rows, violation_rows
 
 
+def _read(name):
+    path = RESULTS / name
+    if not path.exists():
+        return None
+    with open(path, encoding="utf-8") as file:
+        return list(csv.DictReader(file))
+
+
 def plot(rows, violation_rows):
+    """Grouped bars per violation type on feasible days, plus impossible days detected."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    baseline_path = RESULTS / "baseline_llm.csv"
-    summary_path = RESULTS / "baseline_llm_summary.csv"
-    if not baseline_path.exists() or not summary_path.exists():
-        print("No baseline results yet; run eval/baseline_llm.py to get the chart.")
+    llm_text, llm_text_summary = _read("baseline_llm.csv"), _read("baseline_llm_summary.csv")
+    llm_given, llm_given_summary = _read("baseline_llm_given_tasks.csv"), _read("baseline_llm_given_tasks_summary.csv")
+    if llm_text is None or llm_text_summary is None:
+        print("No brain-dump-only baseline yet; run eval/baseline_llm.py to get the chart.")
         return
-    with open(baseline_path, encoding="utf-8") as file:
-        baseline = [r for r in csv.DictReader(file) if r["feasible"] == "True"]
-    with open(summary_path, encoding="utf-8") as file:
-        baseline_summary = list(csv.DictReader(file))
 
-    llm_counts = Counter(r["type"] for r in baseline)
-    ours_truth = Counter(t for row in rows if row["feasible"] for t in row["truth_violation_types"])
-    ours_e2e = Counter(r["type"] for r in violation_rows if r["feasible"])
-    types = [t for t in TYPES if llm_counts[t] or ours_e2e[t]] or ["overlap"]
+    series = [("LLM alone, from brain dump", Counter(r["type"] for r in llm_text if r["feasible"] == "True"), "#d9534f")]
+    if llm_given is not None:
+        series.append(("LLM alone, given task list",
+                       Counter(r["type"] for r in llm_given if r["feasible"] == "True"), "#f0ad4e"))
+    series.append(("Neuro-symbolic, from brain dump", Counter(r["type"] for r in violation_rows if r["feasible"]),
+                   "#5cb85c"))
+    types = [t for t in TYPES if any(counts[t] for _, counts, _ in series)] or ["overlap"]
 
-    fig, (left, right) = plt.subplots(1, 2, figsize=(14, 6), gridspec_kw={"width_ratios": [3, 1]})
-    x = range(len(types))
-    width = 0.27
-    left.bar([i - width for i in x], [llm_counts[t] for t in types], width, label="LLM alone", color="#d9534f")
-    left.bar(list(x), [ours_e2e[t] for t in types], width, label="Neuro-symbolic, from text", color="#f0ad4e")
-    left.bar([i + width for i in x], [ours_truth[t] for t in types], width, label="Neuro-symbolic, given tasks",
-             color="#5cb85c")
-    left.set_xticks(list(x))
+    fig, (left, right) = plt.subplots(1, 2, figsize=(15, 6.5), gridspec_kw={"width_ratios": [3, 1.2]})
+    width = 0.8 / len(series)
+    for k, (label, counts, color) in enumerate(series):
+        xs = [i + (k - (len(series) - 1) / 2) * width for i in range(len(types))]
+        bars = left.bar(xs, [counts[t] for t in types], width, label=f"{label} ({sum(counts.values())})", color=color)
+        left.bar_label(bars, fontsize=10)
+    if not any(sum(counts.values()) for _, counts, _ in series):
+        left.set_ylim(0, 5)
+        left.text(0.5, 0.5, "0 rules broken on all 16 feasible days, by every method",
+                  transform=left.transAxes, ha="center", va="center", fontsize=15, color="#555")
+    else:
+        left.set_ylim(bottom=0)
+    left.set_xticks(range(len(types)))
     left.set_xticklabels([t.replace("_", "\n") for t in types], fontsize=12)
-    left.set_ylabel("violations (16 feasible scenarios)", fontsize=13)
+    left.set_ylabel("violations over the 16 feasible days", fontsize=13)
     left.legend(fontsize=12)
-    left.set_title("Constraint violations by type", fontsize=14)
+    left.set_title("Rules broken, by type (lower is better)", fontsize=14)
 
-    infeasible = [r for r in baseline_summary if r["feasible"] == "False"]
-    llm_detected = sum(r["admitted_impossible"] == "True" for r in infeasible)
-    ours_detected = sum(r["truth_status"] == "infeasible" for r in rows if not r["feasible"])
-    right.bar(["LLM alone", "Neuro-symbolic"], [llm_detected, ours_detected], color=["#d9534f", "#5cb85c"])
-    right.set_ylim(0, max(4, len(infeasible)))
-    right.set_ylabel(f"impossible days detected (of {len(infeasible) or 4})", fontsize=13)
+    def detected(summary):
+        return sum(r["admitted_impossible"] == "True" for r in summary if r["feasible"] == "False")
+
+    names, values, colors = ["LLM alone\n(brain dump)"], [detected(llm_text_summary)], ["#d9534f"]
+    if llm_given_summary is not None:
+        names.append("LLM alone\n(task list)")
+        values.append(detected(llm_given_summary))
+        colors.append("#f0ad4e")
+    names.append("Neuro-symbolic\n(brain dump)")
+    values.append(sum(r.get("e2e_status") == "infeasible" for r in rows if not r["feasible"]))
+    colors.append("#5cb85c")
+    total = sum(not r["feasible"] for r in rows) or 4
+    bars = right.bar(names, values, color=colors)
+    right.bar_label(bars, labels=[f"{v}/{total}" for v in values], fontsize=12)
+    right.set_ylim(0, total + 0.5)
+    right.set_ylabel("impossible days recognised", fontsize=13)
     right.set_title("Says “impossible” when it is", fontsize=14)
     for axis in (left, right):
-        axis.tick_params(labelsize=12)
+        axis.tick_params(labelsize=11)
         axis.spines[["top", "right"]].set_visible(False)
     fig.suptitle("Constraint violations: LLM alone vs. neuro-symbolic", fontsize=17, weight="bold")
     fig.tight_layout()

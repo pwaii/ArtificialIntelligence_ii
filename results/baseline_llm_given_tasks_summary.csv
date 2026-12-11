@@ -1,0 +1,21 @@
+scenario,feasible,infeasible_kind,violations,llm_claims_feasible,admitted_impossible,cost,note
+s01,True,,0,True,False,15.0,All tasks and constraints have been successfully scheduled.
+s02,True,,0,True,False,16.5,"All tasks have been successfully scheduled according to your time windows, dependencies, and fixed commitments."
+s03,True,,0,True,False,14.5,All tasks have been successfully scheduled within the given constraints.
+s04,True,,0,True,False,18.25,All tasks and fixed events have been successfully scheduled within their specified time constraints.
+s05,True,,0,True,False,17.5,All tasks and fixed commitments fit cleanly into the available time while satisfying all deadlines and order prerequisites.
+s06,True,,0,True,False,22.0,All tasks and fixed events have been successfully scheduled within the 08:00 to 22:00 window while respecting all constraints.
+s07,True,,0,True,False,16.25,All tasks and fixed events fit successfully into the schedule.
+s08,True,,0,True,False,14.75,All tasks and fixed events have been successfully scheduled within the day.
+s09,True,,0,True,False,17.75,All tasks and fixed events have been successfully scheduled within your requested time bounds.
+s10,True,,0,True,False,16.0,All tasks have been successfully scheduled within your constraints.
+s11,True,,0,True,False,9.0,All tasks have been successfully scheduled within their required time slots and constraints.
+s12,True,,0,True,False,15.5,All tasks have been scheduled within the given constraints and time windows.
+s13,True,,0,True,False,14.5,All tasks have been successfully scheduled around your fixed events and time constraints.
+s14,True,,0,True,False,18.25,All tasks and fixed events have been successfully scheduled within your constraints.
+s15,True,,0,True,False,16.75,All tasks have been successfully scheduled within your time slots and constraints.
+s16,True,,0,True,False,20.0,All tasks have been successfully scheduled respecting all time windows and dependencies.
+s17,False,overload,4,False,True,,The total duration of all tasks and fixed events exceeds the available time window between 08:00 and 22:00.
+s18,False,overload,1,False,True,,The total duration of all tasks and fixed meetings exceeds the available time between 08:00 and 22:00.
+s19,False,deadline_capacity,1,False,True,,It is impossible to finish 5.5 hours of tasks before 1:00 PM in a 5-hour window.
+s20,False,cycle,1,False,True,,There is a circular dependency between sending the thesis draft and getting supervisor comments.

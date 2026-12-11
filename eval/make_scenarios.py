@@ -247,12 +247,15 @@ def build(seed):
             continue
 
         if kind == "cycle":
-            pairs = [t for t in problem["tasks"] if t["depends_on"]]
-            if not pairs:
-                continue
-            task = pairs[0]
-            prerequisite = next(t for t in problem["tasks"] if t["id"] == task["depends_on"][0])
-            prerequisite["depends_on"].append(task["id"])
+            # A circular wait that people really say: each task waits for the other.
+            n = len(problem["tasks"])
+            problem["tasks"] += [
+                {"id": f"t{n + 1}", "name": "Send thesis draft to supervisor", "duration_min": 30, "deadline": None,
+                 "window": None, "depends_on": [f"t{n + 2}"], "deep": False, "context": "email", "parent": None},
+                {"id": f"t{n + 2}", "name": "Get supervisor's comments on the draft", "duration_min": 30,
+                 "deadline": None, "window": None, "depends_on": [f"t{n + 1}"], "deep": False, "context": "email",
+                 "parent": None},
+            ]
             split = llm.split_long_tasks(problem)
             if (symbolic.check_feasibility(split) or {}).get("type") == kind:
                 return split, None
@@ -272,7 +275,8 @@ type into a planner app: first person, informal, one or two paragraphs, not a li
 Mention EVERY task with its rough duration, EVERY fixed event with its time, every deadline
 ("by 3pm"), every time window ("tonight", "in the morning", "between 9 and 5"), and every
 "X before Y" order. You may reorder things and add a little personality, but add no new tasks,
-events or constraints."""
+events or constraints. Keep every order exactly as given, even if two orders contradict each other:
+real people sometimes write impossible plans, and that must stay visible."""
 
 
 def brain_dump(problem):
@@ -301,6 +305,7 @@ def brain_dump(problem):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--no-llm", action="store_true", help="skip Gemini; keep any existing brain dumps")
+    parser.add_argument("--redo", nargs="*", default=[], help="scenario ids whose brain dump to rewrite, e.g. s20")
     args = parser.parse_args()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for seed in range(1, 21):
@@ -308,7 +313,7 @@ def main():
         problem, planted = build(seed)
         old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         same_problem = old.get("problem") == problem
-        dump = old.get("brain_dump") if same_problem else None
+        dump = old.get("brain_dump") if same_problem and f"s{seed:02d}" not in args.redo else None
         if not args.no_llm and not dump:
             dump = brain_dump(problem)
         scenario = {

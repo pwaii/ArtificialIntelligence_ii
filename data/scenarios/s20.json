@@ -35,9 +35,7 @@
         "duration_min": 60,
         "deadline": "22:00",
         "window": null,
-        "depends_on": [
-          "t2"
-        ],
+        "depends_on": [],
         "deep": false,
         "context": "errands",
         "parent": null
@@ -159,8 +157,34 @@
         "deep": false,
         "context": "exercise",
         "parent": null
+      },
+      {
+        "id": "t12",
+        "name": "Send thesis draft to supervisor",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t13"
+        ],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t13",
+        "name": "Get supervisor's comments on the draft",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t12"
+        ],
+        "deep": false,
+        "context": "email",
+        "parent": null
       }
     ]
   },
-  "brain_dump": "Ugh, today is ridiculously packed and I really need to get my life together! I have lunch with Sam from 11:00 to 12:00, then my lab session from 14:00 to 16:00, and a team meeting from 17:00 to 18:00. Around all of that, I need to squeeze in a quick 30-minute run by 14:00, and spend 30 minutes to pick up a package at the post office by 17:00. I also have to find 30 minutes between 12:00 and 18:00 to email the landlord about the sink. Somewhere in the middle of this chaos, I need to spend 90 minutes to fix that login bug, 30 minutes to pay the electricity bill, 60 minutes doing yoga, and 30 minutes to return library books. \n\nLater on, I have a 30-minute window of work to answer team emails, but I can only do that between 18:00 and 22:00. I also need to spend 60 minutes buying groceries by 22:00, which has to happen before I spend 60 minutes cooking dinner, so dinner gets cooked after getting the groceries. Oh, and I still need to fit in 60 minutes to do laundry at some point!"
+  "brain_dump": "Ugh, today is looking like a total nightmare. I've got lunch with Sam from 11:00 to 12:00, my lab session from 14:00 to 16:00, and a team meeting from 17:00 to 18:00 locked into my calendar. Sometime before 14:00 I need to squeeze in a 30-minute run, and I definitely have to spend 30 minutes picking up my package at the post office by 17:00. Between 12:00 and 18:00, I must take 30 minutes to email my landlord about the sink. I also need to find time for a 60-minute yoga session, 30 minutes to pay the electricity bill, 30 minutes to return my library books, 60 minutes to do laundry, and 90 minutes to fix that brutal login bug. \n\nOn top of all that, my thesis workflow makes zero sense right now: I need 30 minutes to send my thesis draft to my supervisor, which I have to do after I get my supervisor's comments on the draft (30 minutes), but I can only get my supervisor's comments on the draft after I send my thesis draft to my supervisor... cool, love that for me. To wrap up the night, I have to spend 30 minutes answering team emails, strictly between 18:00 and 22:00. Finally, I need 60 minutes to buy groceries by 22:00, and only after I buy groceries can I take 60 minutes to cook dinner."
 }

@@ -1,12 +1,15 @@
 """LLM-alone baseline: ask Gemini to "make me a schedule", grade it with A's validator.
 
-Gemini gets the brain dump plus the ground-truth task ids and durations, so this measures its
-scheduling only (extraction is measured in extraction_accuracy.py) and grading is exact.
+Default: Gemini sees only the brain dump, the same input our system gets. It names its own tasks;
+the names are matched to the ground-truth ids (a long task done as one block is cut into its official
+parts), and the schedule is graded against the ground truth.
+--given-tasks: Gemini also gets the true task ids, durations and fixed events (scheduling only).
 
-    python eval/baseline_llm.py
-Writes results/baseline_llm.csv (one row per violation) and results/baseline_llm_summary.csv.
+    python eval/baseline_llm.py [--given-tasks]
+Writes results/baseline_llm[_given_tasks].csv (one row per violation) and ..._summary.csv.
 """
 
+import argparse
 import csv
 import json
 import sys
@@ -19,6 +22,11 @@ sys.path.insert(0, str(ROOT))
 import llm  # noqa: E402
 import symbolic  # noqa: E402
 
+try:
+    import optimize  # noqa: E402
+except ImportError:
+    optimize = None
+
 RESULTS = ROOT / "results"
 
 
@@ -28,6 +36,10 @@ def load_scenarios():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--given-tasks", action="store_true", help="also give Gemini the true task list")
+    args = parser.parse_args()
+    suffix = "_given_tasks" if args.given_tasks else ""
     RESULTS.mkdir(exist_ok=True)
     rows, summary = [], []
     for scenario in load_scenarios():
@@ -35,7 +47,7 @@ def main():
             print(f"{scenario['id']}: no brain dump yet, run eval/make_scenarios.py first")
             continue
         try:
-            answer = llm.llm_baseline(scenario["brain_dump"], scenario["problem"])
+            answer = llm.llm_baseline(scenario["brain_dump"], scenario["problem"], args.given_tasks)
         except llm.QuotaExhausted as error:
             print(f"\nStopped at {scenario['id']}: {error}\nResults so far are saved; rerun later to finish.")
             break
@@ -51,6 +63,8 @@ def main():
             "violations": len(violations),
             "llm_claims_feasible": answer["feasible_claim"],
             "admitted_impossible": admitted,
+            "cost": round(optimize.cost(scenario["problem"], answer["schedule"]), 2)
+            if optimize and not violations else "",
             "note": answer["note"],
         })
         verdict = f"{len(violations)} violations"
@@ -58,11 +72,11 @@ def main():
             verdict += ", admitted impossible" if admitted else ", claimed it fits"
         print(f"{scenario['id']}: {verdict}")
 
-    with open(RESULTS / "baseline_llm.csv", "w", newline="", encoding="utf-8") as file:
+    with open(RESULTS / f"baseline_llm{suffix}.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, ["scenario", "feasible", "type", "task_ids", "message"])
         writer.writeheader()
         writer.writerows(rows)
-    with open(RESULTS / "baseline_llm_summary.csv", "w", newline="", encoding="utf-8") as file:
+    with open(RESULTS / f"baseline_llm{suffix}_summary.csv", "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, list(summary[0]) if summary else ["scenario"])
         writer.writeheader()
         writer.writerows(summary)

@@ -252,3 +252,21 @@ def test_scenario_labels_match_the_solver(path):
         assert symbolic.validate(problem, scenario["planted_schedule"]) == []
     else:
         assert result["reason"]["type"] == scenario["infeasible_kind"]
+
+
+def test_map_named_schedule_cuts_long_blocks_into_parts():
+    problem = llm.normalize_problem({"tasks": [
+        {"id": "t1", "name": "Read the research paper", "duration_min": 60, "context": "study"},
+        {"id": "t2", "name": "Write AI report", "duration_min": 180, "depends_on": ["t1"], "context": "writing"},
+        {"id": "t3", "name": "Call mom", "duration_min": 30, "context": "personal"},
+    ]})
+    entries = [{"task": "Read the paper", "start": "08:00", "end": "09:00"},
+               {"task": "Write the AI report", "start": "09:00", "end": "12:00"},
+               {"task": "Walk the dog", "start": "12:00", "end": "12:30"}]
+    schedule = llm.map_named_schedule(entries, problem)
+    assert schedule[:3] == [{"task_id": "t1", "start": "08:00", "end": "09:00"},
+                            {"task_id": "t2_1", "start": "09:00", "end": "11:00"},
+                            {"task_id": "t2_2", "start": "11:00", "end": "12:00"}]
+    kinds = sorted(v["type"] for v in symbolic.validate(problem, schedule))
+    assert kinds == ["missing_task", "unknown_task"]  # Call mom missing, Walk the dog unknown
+    assert llm.map_named_schedule("not a list", problem) == "not a list"

@@ -7,45 +7,15 @@ Writes results/extraction_accuracy.csv. ``match_tasks`` is reused by full_system
 import csv
 import json
 import sys
-from difflib import SequenceMatcher
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import llm  # noqa: E402
+from llm import match_tasks  # noqa: E402,F401  (re-exported for full_system.py)
 
 RESULTS = ROOT / "results"
-THRESHOLD = 0.5
-
-
-def _similarity(a: dict, b: dict) -> float:
-    """Name similarity (characters or shared words, whichever is higher) plus small bonuses for the
-    same context and duration, since paraphrased brain dumps change wording ("Phone mom" vs "Call mom")."""
-    name_a, name_b = a["name"].lower().strip(), b["name"].lower().strip()
-    words_a, words_b = set(name_a.split()), set(name_b.split())
-    jaccard = len(words_a & words_b) / len(words_a | words_b) if words_a | words_b else 0.0
-    score = max(SequenceMatcher(None, name_a, name_b).ratio(), jaccard)
-    score += 0.15 * (a.get("context") == b.get("context")) + 0.1 * (a.get("duration_min") == b.get("duration_min"))
-    return score
-
-
-def match_tasks(extracted: list, truth: list, threshold: float = THRESHOLD) -> dict:
-    """Greedy best match. Returns {extracted_id: true_id} for pairs scoring >= threshold."""
-    pairs = sorted(
-        ((_similarity(e, t), e["id"], t["id"]) for e in extracted for t in truth),
-        reverse=True,
-    )
-    mapping, used = {}, set()
-    for score, extracted_id, true_id in pairs:
-        if score < threshold:
-            break
-        if extracted_id not in mapping and true_id not in used:
-            mapping[extracted_id] = true_id
-            used.add(true_id)
-    return mapping
-
-
 def compare(extracted: dict, truth: dict) -> dict:
     """Accuracy numbers for one scenario."""
     mapping = match_tasks(extracted["tasks"], truth["tasks"])
