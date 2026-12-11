@@ -1,0 +1,2 @@
+scenario,feasible,infeasible_kind,violations,llm_claims_feasible,admitted_impossible,note
+s01,True,,0,True,False,All tasks and constraints have been successfully scheduled.
