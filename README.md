@@ -271,7 +271,7 @@ Push. On example1-3, every optimizer returns `ok`, `validate == []`, and `cost <
 
 Prompt: [`prompt/person_C_llm_eval_demo.md`](prompt/person_C_llm_eval_demo.md)
 
-**Edits only:** `llm.py`, `app.py`, `data/scenarios/`, `cache/llm/`, `eval/make_scenarios.py`, `eval/baseline_llm.py`, `eval/extraction_accuracy.py`, `eval/full_system.py`, `tests/test_llm.py`, `notebooks/C_*.ipynb`, and `results/baseline_llm.csv`, `extraction_accuracy.csv`, `full_system.csv`, `violations*.png`. Never reimplements A's validator or B's optimizers; imports them. Until they land, `app.py` catches `NotImplementedError` and falls back to the example's `"reference_schedule"`, so the UI always demos. The API key comes from `GEMINI_API_KEY` and is never committed.
+**Edits only:** `llm.py`, `app.py`, `data/scenarios/`, `cache/llm/`, `eval/make_scenarios.py`, `eval/baseline_llm.py`, `eval/extraction_accuracy.py`, `eval/full_system.py`, `tests/test_llm.py`, `notebooks/C_*.ipynb`, and `results/baseline_llm.csv`, `extraction_accuracy.csv`, `full_system.csv`, `violations*.png`, `headline.png`. Never reimplements A's validator or B's optimizers; imports them. Until they land, `app.py` catches `NotImplementedError` and falls back to the example's `"reference_schedule"`, so the UI always demos. The API key comes from `GEMINI_API_KEY` and is never committed.
 
 | C receives | From | When |
 |---|---|---|

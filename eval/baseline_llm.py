@@ -30,6 +30,17 @@ except ImportError:
 RESULTS = ROOT / "results"
 
 
+def _breakdown(problem, schedule, violations):
+    """Cost and its weighted parts (B's cost function), only for valid schedules."""
+    if optimize is None or violations:
+        return {"cost": "", "switch_cost": "", "deep_pm_cost": "", "finish_cost": ""}
+    parts = optimize.cost_breakdown(problem, schedule)
+    return {"cost": round(parts["total"], 2),
+            "switch_cost": round(parts["switches"] * optimize.W_SWITCH, 2),
+            "deep_pm_cost": round(parts["deep_pm"] * optimize.W_DEEP_PM, 2),
+            "finish_cost": round(parts["finish"] * optimize.W_FINISH, 2)}
+
+
 def load_scenarios():
     paths = sorted((ROOT / "data" / "scenarios").glob("s*.json"))
     return [json.loads(path.read_text(encoding="utf-8")) for path in paths]
@@ -63,8 +74,7 @@ def main():
             "violations": len(violations),
             "llm_claims_feasible": answer["feasible_claim"],
             "admitted_impossible": admitted,
-            "cost": round(optimize.cost(scenario["problem"], answer["schedule"]), 2)
-            if optimize and not violations else "",
+            **_breakdown(scenario["problem"], answer["schedule"], violations),
             "note": answer["note"],
         })
         verdict = f"{len(violations)} violations"
