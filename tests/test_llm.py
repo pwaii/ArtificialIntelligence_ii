@@ -135,6 +135,48 @@ def test_call_llm_uses_cache(tmp_path, monkeypatch):
     assert len(calls) == 1 and len(list(tmp_path.glob("*.json"))) == 1
 
 
+def test_call_llm_switches_key_when_daily_quota_runs_out(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(llm, "MIN_SECONDS_BETWEEN_CALLS", 0)
+    monkeypatch.setattr(llm, "_exhausted_keys", set())
+    monkeypatch.setattr(llm, "_api_keys", lambda: ["key-a", "key-b"])
+    used = []
+
+    class QuotaError(Exception):
+        code = 429
+
+        def __str__(self):
+            return "GenerateRequestsPerDayPerProjectPerModel-FreeTier 'retryDelay': '3600s'"
+
+    def client():
+        key = llm._active_key()
+
+        class Models:
+            def generate_content(self, **kwargs):
+                used.append(key)
+                if key == "key-a":
+                    raise QuotaError()
+                return type("Reply", (), {"text": "{}"})()
+
+        return type("Client", (), {"models": Models()})()
+
+    monkeypatch.setattr(llm, "_get_client", client)
+    assert llm.call_llm("first") == "{}"
+    assert used == ["key-a", "key-b"]
+    monkeypatch.setattr(llm, "_api_keys", lambda: ["key-a"])
+    monkeypatch.setattr(llm, "_exhausted_keys", set())
+    with pytest.raises(llm.QuotaExhausted, match="1.0 h"):
+        llm.call_llm("second")
+
+
+def test_api_keys_reads_numbered_keys(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text("GEMINI_API_KEY=first\nGEMINI_API_KEY_2=second\nOTHER=x\n")
+    monkeypatch.setattr(llm, "ROOT", tmp_path)
+    for name in [n for n in llm.os.environ if n.startswith("GEMINI_API_KEY")]:
+        monkeypatch.delenv(name)
+    assert llm._api_keys() == ["first", "second"]
+
+
 # --------------------------------------------------------------------------- change + baseline
 
 def test_extract_change_cleans_ids_and_times(fake_llm):

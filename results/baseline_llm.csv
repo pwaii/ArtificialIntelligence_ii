@@ -1,1 +1,8 @@
 scenario,feasible,type,task_ids,message
+s17,False,missing_task,t8,Edit thesis chapter is missing from the schedule.
+s17,False,missing_task,t9,Draft blog post is missing from the schedule.
+s17,False,missing_task,t10,Call mom is missing from the schedule.
+s17,False,missing_task,t11,Practice guitar is missing from the schedule.
+s18,False,outside_day,t5,Update CV (21:30-23:30) is outside 08:00-22:00.
+s19,False,missed_deadline,t6,Go to the bank (17:00-17:30) ends after its 13:00 deadline.
+s20,False,broken_dependency,t1 t2,Buy groceries (18:30-19:30) starts before Cook dinner (19:30-20:30) finishes.

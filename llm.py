@@ -25,7 +25,6 @@ CONTEXTS = ("writing", "coding", "study", "email", "admin", "errands", "exercise
 MIN_SECONDS_BETWEEN_CALLS = float(os.environ.get("LLM_MIN_INTERVAL", "4"))
 _RETRY_CODES = {429, 500, 502, 503, 504}
 
-_client = None
 _last_call = 0.0
 
 
@@ -45,26 +44,43 @@ def _is_daily_quota(error) -> bool:
 # --------------------------------------------------------------------------- Gemini access
 
 
-def _api_key() -> str:
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
+def _api_keys() -> list[str]:
+    """All keys, in order: GEMINI_API_KEY, then GEMINI_API_KEY_2, _3, ... (environment first, then .env).
+
+    Each Google project has its own free daily quota, so teammates' keys can be pooled."""
+    found = {}
     env_file = ROOT / ".env"
-    if not key and env_file.exists():
+    if env_file.exists():
         for line in env_file.read_text(encoding="utf-8").splitlines():
             name, _, value = line.partition("=")
-            if name.strip() == "GEMINI_API_KEY":
-                key = value.strip().strip("'\"")
-    if not key:
+            found[name.strip()] = value.strip().strip("'\"")
+    found.update({name: value.strip() for name, value in os.environ.items()})
+    names = sorted((n for n in found if re.fullmatch(r"GEMINI_API_KEY(_\d+)?", n) and found[n]),
+                   key=lambda n: int(n.rsplit("_", 1)[1]) if n[-1].isdigit() else 1)
+    keys = list(dict.fromkeys(found[n] for n in names))
+    if not keys:
         raise RuntimeError("Set GEMINI_API_KEY (environment variable, Colab secret, or .env file).")
-    return key
+    return keys
+
+
+_clients = {}
+_exhausted_keys = set()
+
+
+def _active_key() -> str:
+    for key in _api_keys():
+        if key not in _exhausted_keys:
+            return key
+    raise QuotaExhausted(f"Every key's daily free-tier quota for {GEMINI_MODEL} is used up.")
 
 
 def _get_client():
-    global _client
-    if _client is None:
-        from google import genai
+    from google import genai
 
-        _client = genai.Client(api_key=_api_key())
-    return _client
+    key = _active_key()
+    if key not in _clients:
+        _clients[key] = genai.Client(api_key=key)
+    return _clients[key]
 
 
 def _cache_path(prompt: str, system, json_mode: bool) -> Path:
@@ -88,8 +104,8 @@ def call_llm(prompt: str, system: str | None = None, json_mode: bool = True) -> 
         system_instruction=system,
         response_mime_type="application/json" if json_mode else None,
     )
-    delay = 5.0
-    for attempt in range(5):
+    delay, attempt = 5.0, 0
+    while True:
         wait = MIN_SECONDS_BETWEEN_CALLS - (time.monotonic() - _last_call)
         if wait > 0:
             time.sleep(wait)
@@ -100,13 +116,19 @@ def call_llm(prompt: str, system: str | None = None, json_mode: bool = True) -> 
             break
         except Exception as error:  # the SDK raises APIError subclasses with a numeric .code
             if _is_daily_quota(error):
-                wait = re.search(r"retryDelay'?\"?:\s*'?\"?(\d+)s", str(error))
-                raise QuotaExhausted(
-                    f"Daily free-tier quota for {GEMINI_MODEL} is used up"
-                    + (f" (resets in about {int(wait.group(1)) / 3600:.1f} h)" if wait else "")
-                    + ". Cached replies still work; rerun later, or set GEMINI_MODEL / use another key."
-                ) from None
-            if getattr(error, "code", None) not in _RETRY_CODES or attempt == 4:
+                _exhausted_keys.add(_active_key())  # switch to the next key, if there is one
+                try:
+                    _active_key()
+                except QuotaExhausted:
+                    reset = re.search(r"retryDelay'?\"?:\s*'?\"?(\d+)s", str(error))
+                    raise QuotaExhausted(
+                        f"Daily free-tier quota for {GEMINI_MODEL} is used up on every key"
+                        + (f" (resets in about {int(reset.group(1)) / 3600:.1f} h)" if reset else "")
+                        + ". Cached replies still work; rerun later, or add GEMINI_API_KEY_2 to .env."
+                    ) from None
+                continue
+            attempt += 1
+            if getattr(error, "code", None) not in _RETRY_CODES or attempt == 5:
                 raise
             time.sleep(delay)
             delay *= 2
