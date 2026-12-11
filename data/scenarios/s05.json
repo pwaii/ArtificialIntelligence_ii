@@ -1,0 +1,201 @@
+{
+  "id": "s05",
+  "seed": 5,
+  "feasible": true,
+  "infeasible_kind": null,
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Lunch with Sam",
+        "start": "11:00",
+        "end": "12:00"
+      },
+      {
+        "id": "e2",
+        "name": "Seminar",
+        "start": "14:30",
+        "end": "16:00"
+      },
+      {
+        "id": "e3",
+        "name": "Team meeting",
+        "start": "17:00",
+        "end": "18:00"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Update CV",
+        "duration_min": 60,
+        "deadline": "15:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t2",
+        "name": "Fill out scholarship form",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t1"
+        ],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t3",
+        "name": "Study for statistics exam",
+        "duration_min": 120,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t4",
+        "name": "Do practice problems",
+        "duration_min": 90,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t3"
+        ],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t5",
+        "name": "Book dentist appointment",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Do laundry",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Go for a run",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "exercise",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Send invoice to client",
+        "duration_min": 30,
+        "deadline": "11:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t9",
+        "name": "Read the research paper",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t10",
+        "name": "Email landlord about the sink",
+        "duration_min": 30,
+        "deadline": "19:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Okay, today is totally packed and I need to figure out how I'm going to fit all this in! First off, I have to take 30 minutes to send an invoice to a client and that has to be done by 11:00 sharp, right before I meet Sam for lunch from 11:00 to 12:00. I also need to spend 60 minutes updating my CV by 15:00, because I have to do that before I can spend another 60 minutes filling out the scholarship form. Then I've got my hard fixed commitments: a seminar from 14:30 to 16:00 and a team meeting from 17:00 to 18:00. Oh, and I cannot forget to spend 30 minutes emailing the landlord about the sink by 19:00! \n\nFor the rest of the day, I really need to block out a massive 120 minutes to study for my statistics exam, and then spend 90 minutes doing practice problems—obviously taking on those practice problems after I actually finish studying for the exam. Aside from stats, I need 60 minutes to read that research paper. Then I just have my random life upkeep: 30 minutes to finally book a dentist appointment, 60 minutes to do laundry, and a quick 30 minutes to go for a run to keep myself sane.",
+  "planted_schedule": [
+    {
+      "task_id": "t6",
+      "start": "08:00",
+      "end": "09:00"
+    },
+    {
+      "task_id": "t5",
+      "start": "09:00",
+      "end": "09:30"
+    },
+    {
+      "task_id": "t8",
+      "start": "09:30",
+      "end": "10:00"
+    },
+    {
+      "task_id": "t9",
+      "start": "10:00",
+      "end": "11:00"
+    },
+    {
+      "task_id": "t1",
+      "start": "12:00",
+      "end": "13:00"
+    },
+    {
+      "task_id": "t2",
+      "start": "13:00",
+      "end": "14:00"
+    },
+    {
+      "task_id": "t7",
+      "start": "14:00",
+      "end": "14:30"
+    },
+    {
+      "task_id": "t10",
+      "start": "16:00",
+      "end": "16:30"
+    },
+    {
+      "task_id": "t3",
+      "start": "18:00",
+      "end": "20:00"
+    },
+    {
+      "task_id": "t4",
+      "start": "20:00",
+      "end": "21:30"
+    }
+  ]
+}

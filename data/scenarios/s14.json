@@ -1,0 +1,209 @@
+{
+  "id": "s14",
+  "seed": 14,
+  "feasible": true,
+  "infeasible_kind": null,
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Doctor appointment",
+        "start": "13:00",
+        "end": "14:00"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Update CV",
+        "duration_min": 60,
+        "deadline": "10:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t2",
+        "name": "Fill out scholarship form",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t1"
+        ],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t3",
+        "name": "Read the research paper",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t4_1",
+        "name": "Write AI report (part 1)",
+        "duration_min": 120,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t3"
+        ],
+        "deep": true,
+        "context": "writing",
+        "parent": "t4"
+      },
+      {
+        "id": "t4_2",
+        "name": "Write AI report (part 2)",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t4_1"
+        ],
+        "deep": true,
+        "context": "writing",
+        "parent": "t4"
+      },
+      {
+        "id": "t5",
+        "name": "Review teammate's pull request",
+        "duration_min": 60,
+        "deadline": "18:00",
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Wash the dishes",
+        "duration_min": 30,
+        "deadline": "19:00",
+        "window": null,
+        "depends_on": [
+          "t9"
+        ],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Go for a run",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "exercise",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Refactor data pipeline",
+        "duration_min": 120,
+        "deadline": "13:00",
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t9",
+        "name": "Cook dinner",
+        "duration_min": 60,
+        "deadline": "17:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t10",
+        "name": "Plan next week",
+        "duration_min": 30,
+        "deadline": "16:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Okay, today is going to be super hectic. First off, I have to spend an hour updating my CV by 10:00, and right after that, I need 60 minutes to fill out the scholarship form. I also need to put in 2 hours to refactor the data pipeline by 13:00, which leads right into my doctor appointment from 13:00 to 14:00. Somewhere in the mix, I've got to take 60 minutes to read the research paper because I need to spend 3 hours writing the AI report after reading it. \n\nLater on, I need to block out 30 minutes to plan next week by 16:00, and spend an hour cooking dinner by 17:00. Right after cooking, I have to spend 30 minutes washing the dishes, getting that done by 19:00. Oh, and I can't forget to spend 1 hour reviewing my teammate's pull request by 18:00, plus squeeze in a 30-minute run at some point!",
+  "planted_schedule": [
+    {
+      "task_id": "t3",
+      "start": "08:00",
+      "end": "09:00"
+    },
+    {
+      "task_id": "t1",
+      "start": "09:00",
+      "end": "10:00"
+    },
+    {
+      "task_id": "t2",
+      "start": "10:00",
+      "end": "11:00"
+    },
+    {
+      "task_id": "t8",
+      "start": "11:00",
+      "end": "13:00"
+    },
+    {
+      "task_id": "t10",
+      "start": "14:00",
+      "end": "14:30"
+    },
+    {
+      "task_id": "t5",
+      "start": "15:00",
+      "end": "16:00"
+    },
+    {
+      "task_id": "t9",
+      "start": "16:00",
+      "end": "17:00"
+    },
+    {
+      "task_id": "t6",
+      "start": "17:00",
+      "end": "17:30"
+    },
+    {
+      "task_id": "t7",
+      "start": "17:30",
+      "end": "18:00"
+    },
+    {
+      "task_id": "t4_1",
+      "start": "18:30",
+      "end": "20:30"
+    },
+    {
+      "task_id": "t4_2",
+      "start": "20:30",
+      "end": "21:30"
+    }
+  ]
+}

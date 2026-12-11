@@ -1,0 +1,196 @@
+{
+  "id": "s01",
+  "seed": 1,
+  "feasible": true,
+  "infeasible_kind": null,
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Lab session",
+        "start": "12:00",
+        "end": "14:00"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Watch lecture recording",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t2",
+        "name": "Review flashcards",
+        "duration_min": 30,
+        "deadline": "22:00",
+        "window": null,
+        "depends_on": [
+          "t1"
+        ],
+        "deep": false,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t3",
+        "name": "Wash the dishes",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t4",
+        "name": "Do laundry",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t5",
+        "name": "Book dentist appointment",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "08:00",
+          "end": "12:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Plan next week",
+        "duration_min": 30,
+        "deadline": "16:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Go to the bank",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Refactor data pipeline",
+        "duration_min": 120,
+        "deadline": null,
+        "window": {
+          "start": "08:00",
+          "end": "12:00"
+        },
+        "depends_on": [],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t9",
+        "name": "Answer team emails",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "08:00",
+          "end": "12:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t10",
+        "name": "Gym workout",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "exercise",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Okay, today is looking absolutely crazy and I need to figure out how to fit everything in! First off, strictly between 08:00 and 12:00 I have a morning window where I need to take 30 minutes to book a dentist appointment, spend 30 minutes answering team emails, and block out 120 minutes to refactor the data pipeline. Then I have my fixed lab session scheduled from 12:00 to 14:00. I also need to squeeze in 30 minutes to plan next week, but that has to be completely finished by 16:00. \n\nFor schoolwork, I need to spend 60 minutes to watch the lecture recording before I can start reviewing flashcards for 30 minutes, and I have a deadline to wrap up those flashcards by 22:00 tonight. As for all the other random stuff hanging over my head, I still need to make time for a 60-minute gym workout, take 30 minutes to go to the bank, spend 60 minutes to do laundry, and take 30 minutes to wash the dishes.",
+  "planted_schedule": [
+    {
+      "task_id": "t9",
+      "start": "08:00",
+      "end": "08:30"
+    },
+    {
+      "task_id": "t5",
+      "start": "08:30",
+      "end": "09:00"
+    },
+    {
+      "task_id": "t8",
+      "start": "09:00",
+      "end": "11:00"
+    },
+    {
+      "task_id": "t4",
+      "start": "14:00",
+      "end": "15:00"
+    },
+    {
+      "task_id": "t6",
+      "start": "15:00",
+      "end": "15:30"
+    },
+    {
+      "task_id": "t10",
+      "start": "15:30",
+      "end": "16:30"
+    },
+    {
+      "task_id": "t3",
+      "start": "16:30",
+      "end": "17:00"
+    },
+    {
+      "task_id": "t7",
+      "start": "17:30",
+      "end": "18:00"
+    },
+    {
+      "task_id": "t1",
+      "start": "18:30",
+      "end": "19:30"
+    },
+    {
+      "task_id": "t2",
+      "start": "19:30",
+      "end": "20:00"
+    }
+  ]
+}

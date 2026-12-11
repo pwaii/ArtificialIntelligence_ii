@@ -1,0 +1,166 @@
+{
+  "id": "s20",
+  "seed": 20,
+  "feasible": false,
+  "infeasible_kind": "cycle",
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Lunch with Sam",
+        "start": "11:00",
+        "end": "12:00"
+      },
+      {
+        "id": "e2",
+        "name": "Lab session",
+        "start": "14:00",
+        "end": "16:00"
+      },
+      {
+        "id": "e3",
+        "name": "Team meeting",
+        "start": "17:00",
+        "end": "18:00"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Buy groceries",
+        "duration_min": 60,
+        "deadline": "22:00",
+        "window": null,
+        "depends_on": [
+          "t2"
+        ],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t2",
+        "name": "Cook dinner",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t1"
+        ],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t3",
+        "name": "Pick up package at post office",
+        "duration_min": 30,
+        "deadline": "17:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t4",
+        "name": "Pay electricity bill",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t5",
+        "name": "Fix login bug",
+        "duration_min": 90,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Do laundry",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Return library books",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Yoga",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "exercise",
+        "parent": null
+      },
+      {
+        "id": "t9",
+        "name": "Email landlord about the sink",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "12:00",
+          "end": "18:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t10",
+        "name": "Answer team emails",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "18:00",
+          "end": "22:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t11",
+        "name": "Go for a run",
+        "duration_min": 30,
+        "deadline": "14:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "exercise",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Ugh, today is ridiculously packed and I really need to get my life together! I have lunch with Sam from 11:00 to 12:00, then my lab session from 14:00 to 16:00, and a team meeting from 17:00 to 18:00. Around all of that, I need to squeeze in a quick 30-minute run by 14:00, and spend 30 minutes to pick up a package at the post office by 17:00. I also have to find 30 minutes between 12:00 and 18:00 to email the landlord about the sink. Somewhere in the middle of this chaos, I need to spend 90 minutes to fix that login bug, 30 minutes to pay the electricity bill, 60 minutes doing yoga, and 30 minutes to return library books. \n\nLater on, I have a 30-minute window of work to answer team emails, but I can only do that between 18:00 and 22:00. I also need to spend 60 minutes buying groceries by 22:00, which has to happen before I spend 60 minutes cooking dinner, so dinner gets cooked after getting the groceries. Oh, and I still need to fit in 60 minutes to do laundry at some point!"
+}

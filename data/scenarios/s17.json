@@ -1,0 +1,184 @@
+{
+  "id": "s17",
+  "seed": 17,
+  "feasible": false,
+  "infeasible_kind": "overload",
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Seminar",
+        "start": "11:30",
+        "end": "13:00"
+      },
+      {
+        "id": "e2",
+        "name": "Part-time job shift",
+        "start": "14:00",
+        "end": "16:00"
+      },
+      {
+        "id": "e3",
+        "name": "Lunch with Sam",
+        "start": "17:00",
+        "end": "18:00"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Read the research paper",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t2_1",
+        "name": "Write AI report (part 1)",
+        "duration_min": 120,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t1"
+        ],
+        "deep": true,
+        "context": "writing",
+        "parent": "t2"
+      },
+      {
+        "id": "t2_2",
+        "name": "Write AI report (part 2)",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t2_1"
+        ],
+        "deep": true,
+        "context": "writing",
+        "parent": "t2"
+      },
+      {
+        "id": "t3",
+        "name": "Watch lecture recording",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t4",
+        "name": "Review flashcards",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t3"
+        ],
+        "deep": false,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t5",
+        "name": "Reply to professor's email",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Wash the dishes",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Study for statistics exam",
+        "duration_min": 120,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Edit thesis chapter",
+        "duration_min": 120,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "writing",
+        "parent": null
+      },
+      {
+        "id": "t9",
+        "name": "Draft blog post",
+        "duration_min": 90,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "writing",
+        "parent": null
+      },
+      {
+        "id": "t10",
+        "name": "Call mom",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "personal",
+        "parent": null
+      },
+      {
+        "id": "t11",
+        "name": "Practice guitar",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "personal",
+        "parent": null
+      },
+      {
+        "id": "t12",
+        "name": "Buy groceries",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Ugh, today is ridiculously packed and I don't even know how I'm fitting all this in. I've got my Seminar from 11:30 to 13:00, my Part-time job shift from 14:00 to 16:00, and Lunch with Sam from 17:00 to 18:00 locked into the schedule. For school stuff, I need to read the research paper for about 60 minutes before I can sit down for 180 minutes to write the AI report. I also have to watch a lecture recording for 60 minutes before I can review flashcards for 30 minutes, plus take 30 minutes to reply to my professor's email. On top of all that, I need to block out 120 minutes to study for my statistics exam and another 120 minutes to edit my thesis chapter.\n\nFor everything else, I need 90 minutes to draft a blog post, 60 minutes to buy groceries, 30 minutes to wash the dishes, 30 minutes to practice guitar, and 30 minutes to call mom. Hopefully I can actually get through this whole mountain of work today!"
+}

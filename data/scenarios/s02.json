@@ -1,0 +1,182 @@
+{
+  "id": "s02",
+  "seed": 2,
+  "feasible": true,
+  "infeasible_kind": null,
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Doctor appointment",
+        "start": "10:00",
+        "end": "11:00"
+      },
+      {
+        "id": "e2",
+        "name": "Group project meeting",
+        "start": "17:00",
+        "end": "18:00"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Buy groceries",
+        "duration_min": 60,
+        "deadline": null,
+        "window": {
+          "start": "12:00",
+          "end": "18:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t2",
+        "name": "Cook dinner",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t1"
+        ],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t3",
+        "name": "Watch lecture recording",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t4",
+        "name": "Review flashcards",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t3"
+        ],
+        "deep": false,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t5",
+        "name": "Review teammate's pull request",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Read the research paper",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Answer team emails",
+        "duration_min": 30,
+        "deadline": "10:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Pay electricity bill",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t9",
+        "name": "Return library books",
+        "duration_min": 30,
+        "deadline": "12:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Ugh okay today is totally overwhelming and I need to get my life together. First off, I have to answer team emails for 30 minutes by 10:00 before heading to my doctor appointment from 10:00 to 11:00. Then I need to make sure I return library books—takes about 30 minutes—by 12:00 deadline. Somewhere between 12:00 and 18:00 I need a solid 60 minutes to buy groceries, mostly because I have to get that done before I can actually cook dinner for 60 minutes. Plus, I'm stuck in that fixed group project meeting from 17:00 to 18:00. \n\nOn top of all that madness, I need to spend 60 minutes to watch lecture recording first so I can review flashcards for 30 minutes after it. Still need to squeeze in 60 minutes to review teammate's pull request, another 60 minutes to read the research paper, and take 30 minutes out of my day to pay electricity bill. Really hope I can pull all of this off!",
+  "planted_schedule": [
+    {
+      "task_id": "t7",
+      "start": "08:00",
+      "end": "08:30"
+    },
+    {
+      "task_id": "t3",
+      "start": "08:30",
+      "end": "09:30"
+    },
+    {
+      "task_id": "t4",
+      "start": "09:30",
+      "end": "10:00"
+    },
+    {
+      "task_id": "t9",
+      "start": "11:00",
+      "end": "11:30"
+    },
+    {
+      "task_id": "t8",
+      "start": "11:30",
+      "end": "12:00"
+    },
+    {
+      "task_id": "t5",
+      "start": "12:00",
+      "end": "13:00"
+    },
+    {
+      "task_id": "t6",
+      "start": "13:00",
+      "end": "14:00"
+    },
+    {
+      "task_id": "t1",
+      "start": "14:00",
+      "end": "15:00"
+    },
+    {
+      "task_id": "t2",
+      "start": "15:00",
+      "end": "16:00"
+    }
+  ]
+}
