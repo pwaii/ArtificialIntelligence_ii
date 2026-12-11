@@ -1,0 +1,219 @@
+{
+  "id": "s12",
+  "seed": 12,
+  "feasible": true,
+  "infeasible_kind": null,
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Doctor appointment",
+        "start": "13:00",
+        "end": "14:00"
+      },
+      {
+        "id": "e2",
+        "name": "Lunch with Sam",
+        "start": "16:00",
+        "end": "17:00"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Watch lecture recording",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t2",
+        "name": "Review flashcards",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "12:00",
+          "end": "18:00"
+        },
+        "depends_on": [
+          "t1"
+        ],
+        "deep": false,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t3",
+        "name": "Fix login bug",
+        "duration_min": 90,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t4",
+        "name": "Write unit tests",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t3"
+        ],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t5",
+        "name": "Buy groceries",
+        "duration_min": 60,
+        "deadline": "18:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Cook dinner",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t5"
+        ],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Review teammate's pull request",
+        "duration_min": 60,
+        "deadline": "10:00",
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Pick up package at post office",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "18:00",
+          "end": "22:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t9",
+        "name": "Send invoice to client",
+        "duration_min": 30,
+        "deadline": "12:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t10",
+        "name": "Call mom",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "personal",
+        "parent": null
+      },
+      {
+        "id": "t11",
+        "name": "Practice guitar",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "personal",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Ugh okay today is a total mess, I need to get moving right away so I can spend 60 minutes reviewing my teammate's pull request by 10:00, and I also have to take 30 minutes to send an invoice to my client by 12:00 so I actually get paid. I've got a doctor appointment from 13:00 to 14:00 which totally cuts into the middle of the day. Coding-wise, I need to set aside 90 minutes to fix a login bug first before I can spend 60 minutes writing unit tests. Oh, and I have to watch a 60-minute lecture recording, which has to get done before I spend 30 minutes reviewing flashcards—plus that flashcard review has to happen strictly between 12:00 and 18:00. \n\nThen I'm meeting up for lunch with Sam from 16:00 to 17:00! I also need to make sure I spend 60 minutes to buy groceries by 18:00, especially because I have to get the shopping done before taking another 60 minutes to cook dinner. Sometime between 18:00 and 22:00, I need to budget 30 minutes to pick up my package at the post office. Lastly, I just need to find random pockets of time to spend 30 minutes to call mom and 30 minutes to practice guitar!",
+  "planted_schedule": [
+    {
+      "task_id": "t7",
+      "start": "08:00",
+      "end": "09:00"
+    },
+    {
+      "task_id": "t1",
+      "start": "09:00",
+      "end": "10:00"
+    },
+    {
+      "task_id": "t9",
+      "start": "10:00",
+      "end": "10:30"
+    },
+    {
+      "task_id": "t3",
+      "start": "10:30",
+      "end": "12:00"
+    },
+    {
+      "task_id": "t4",
+      "start": "12:00",
+      "end": "13:00"
+    },
+    {
+      "task_id": "t2",
+      "start": "14:00",
+      "end": "14:30"
+    },
+    {
+      "task_id": "t10",
+      "start": "14:30",
+      "end": "15:00"
+    },
+    {
+      "task_id": "t11",
+      "start": "15:00",
+      "end": "15:30"
+    },
+    {
+      "task_id": "t5",
+      "start": "17:00",
+      "end": "18:00"
+    },
+    {
+      "task_id": "t6",
+      "start": "18:00",
+      "end": "19:00"
+    },
+    {
+      "task_id": "t8",
+      "start": "19:00",
+      "end": "19:30"
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "id": "s16",
+  "seed": 16,
+  "feasible": true,
+  "infeasible_kind": null,
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Lab session",
+        "start": "09:00",
+        "end": "11:00"
+      },
+      {
+        "id": "e2",
+        "name": "Seminar",
+        "start": "17:00",
+        "end": "18:30"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Study for statistics exam",
+        "duration_min": 120,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t2",
+        "name": "Do practice problems",
+        "duration_min": 90,
+        "deadline": "22:00",
+        "window": null,
+        "depends_on": [
+          "t1"
+        ],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t3",
+        "name": "Fix login bug",
+        "duration_min": 90,
+        "deadline": null,
+        "window": {
+          "start": "09:00",
+          "end": "17:00"
+        },
+        "depends_on": [],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t4",
+        "name": "Write unit tests",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t3"
+        ],
+        "deep": true,
+        "context": "coding",
+        "parent": null
+      },
+      {
+        "id": "t5",
+        "name": "Go to the bank",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Review flashcards",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "09:00",
+          "end": "17:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Practice guitar",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "12:00",
+          "end": "18:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "personal",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Answer team emails",
+        "duration_min": 30,
+        "deadline": null,
+        "window": {
+          "start": "12:00",
+          "end": "18:00"
+        },
+        "depends_on": [],
+        "deep": false,
+        "context": "email",
+        "parent": null
+      },
+      {
+        "id": "t9",
+        "name": "Video call with friend",
+        "duration_min": 60,
+        "deadline": "17:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "personal",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Okay, today is totally chaotic. I have my fixed lab session from 09:00 to 11:00, and then later there's my seminar from 17:00 to 18:30. Somewhere between 09:00 and 17:00, I need to set aside 90 minutes to fix the login bug, and right after fixing that login bug, I have to spend 60 minutes writing unit tests. Also in that same 09:00 to 17:00 window, I need 30 minutes to review flashcards. On top of all that, I have to fit in a 60-minute video call with a friend that I need to finish by 17:00, and I still need a quick 30 minutes to go to the bank at some point. \n\nThen between 12:00 and 18:00, I need to carve out time for two separate 30-minute tasks: practicing guitar and answering team emails. Finally, for my heavy study stuff, I need to spend 120 minutes studying for my statistics exam. Only after studying for the statistics exam can I do practice problems for 90 minutes, which I absolutely have to finish by 22:00!",
+  "planted_schedule": [
+    {
+      "task_id": "t3",
+      "start": "11:00",
+      "end": "12:30"
+    },
+    {
+      "task_id": "t4",
+      "start": "12:30",
+      "end": "13:30"
+    },
+    {
+      "task_id": "t8",
+      "start": "13:30",
+      "end": "14:00"
+    },
+    {
+      "task_id": "t7",
+      "start": "14:00",
+      "end": "14:30"
+    },
+    {
+      "task_id": "t6",
+      "start": "14:30",
+      "end": "15:00"
+    },
+    {
+      "task_id": "t9",
+      "start": "15:00",
+      "end": "16:00"
+    },
+    {
+      "task_id": "t5",
+      "start": "16:00",
+      "end": "16:30"
+    },
+    {
+      "task_id": "t1",
+      "start": "18:30",
+      "end": "20:30"
+    },
+    {
+      "task_id": "t2",
+      "start": "20:30",
+      "end": "22:00"
+    }
+  ]
+}

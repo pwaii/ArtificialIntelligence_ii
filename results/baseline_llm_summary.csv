@@ -1,0 +1,21 @@
+scenario,feasible,infeasible_kind,violations,llm_claims_feasible,admitted_impossible,cost,switch_cost,deep_pm_cost,finish_cost,note
+s01,True,,0,True,False,15.0,8.0,2.0,5.0,All requested tasks have been successfully scheduled around your lab session.
+s02,True,,0,True,False,16.5,7.0,4.0,5.5,All tasks have been successfully scheduled around your fixed commitments and constraints.
+s03,True,,0,True,False,15.5,6.0,4.0,5.5,All tasks fit into your schedule while adhering to every time constraint and fixed event.
+s04,True,,0,True,False,18.25,6.0,6.0,6.25,All tasks have been successfully scheduled around your fixed commitments.
+s05,True,,0,True,False,18.5,6.0,6.0,6.5,All tasks have been successfully scheduled around your fixed commitments and time constraints.
+s06,True,,0,True,False,20.5,4.0,10.0,6.5,All tasks fit into your schedule while meeting every constraint and fixed meeting time.
+s07,True,,0,True,False,16.75,6.0,4.0,6.75,All tasks have been successfully scheduled within your constraints.
+s08,True,,0,True,False,14.5,7.0,2.0,5.5,All tasks have been scheduled within the available time blocks while adhering to all constraints.
+s09,True,,0,True,False,17.75,5.0,6.0,6.75,All tasks have been scheduled respecting constraints and fixed events.
+s10,True,,0,True,False,16.0,6.0,4.0,6.0,"All tasks have been scheduled to respect your deadlines, sequential dependencies, and fixed seminar."
+s11,True,,0,True,False,9.0,5.0,0.0,4.0,All tasks have been successfully scheduled around your fixed doctor appointment and time constraints.
+s12,True,,0,True,False,15.5,8.0,2.0,5.5,All tasks have been successfully scheduled while respecting all deadlines and fixed commitments.
+s13,True,,0,True,False,14.5,8.0,0.0,6.5,All tasks have been scheduled successfully around your fixed commitments while respecting your constraints.
+s14,True,,0,True,False,20.25,6.0,8.0,6.25,All tasks have been scheduled respecting all constraints and deadlines.
+s15,True,,0,True,False,16.75,5.0,6.0,5.75,All tasks have been scheduled around your fixed commitments while respecting all sequence and time constraints.
+s16,True,,0,True,False,18.0,5.0,6.0,7.0,All tasks have been scheduled successfully according to your constraints.
+s17,False,overload,4,False,True,,,,,The total duration of tasks and fixed events exceeds the available window between 08:00 and 22:00.
+s18,False,overload,1,False,True,,,,,The total duration of all tasks and meetings exceeds the available time between 08:00 and 22:00.
+s19,False,deadline_capacity,1,False,True,,,,,There is not enough time before 1:00 PM to complete all 5.5 hours of required morning tasks.
+s20,False,cycle,1,False,True,,,,,The schedule is infeasible due to a circular dependency between sending the thesis draft and receiving supervisor comments.

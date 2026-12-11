@@ -1,0 +1,165 @@
+{
+  "id": "s03",
+  "seed": 3,
+  "feasible": true,
+  "infeasible_kind": null,
+  "problem": {
+    "day": {
+      "start": "08:00",
+      "end": "22:00"
+    },
+    "fixed_events": [
+      {
+        "id": "e1",
+        "name": "Lunch with Sam",
+        "start": "10:00",
+        "end": "11:00"
+      },
+      {
+        "id": "e2",
+        "name": "Seminar",
+        "start": "12:30",
+        "end": "14:00"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Buy groceries",
+        "duration_min": 60,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      },
+      {
+        "id": "t2",
+        "name": "Cook dinner",
+        "duration_min": 60,
+        "deadline": "17:00",
+        "window": null,
+        "depends_on": [
+          "t1"
+        ],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t3",
+        "name": "Wash the dishes",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t2"
+        ],
+        "deep": false,
+        "context": "chores",
+        "parent": null
+      },
+      {
+        "id": "t4",
+        "name": "Study for statistics exam",
+        "duration_min": 120,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t5",
+        "name": "Do practice problems",
+        "duration_min": 90,
+        "deadline": null,
+        "window": null,
+        "depends_on": [
+          "t4"
+        ],
+        "deep": true,
+        "context": "study",
+        "parent": null
+      },
+      {
+        "id": "t6",
+        "name": "Book dentist appointment",
+        "duration_min": 30,
+        "deadline": null,
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "admin",
+        "parent": null
+      },
+      {
+        "id": "t7",
+        "name": "Go for a run",
+        "duration_min": 30,
+        "deadline": "09:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "exercise",
+        "parent": null
+      },
+      {
+        "id": "t8",
+        "name": "Go to the bank",
+        "duration_min": 30,
+        "deadline": "11:00",
+        "window": null,
+        "depends_on": [],
+        "deep": false,
+        "context": "errands",
+        "parent": null
+      }
+    ]
+  },
+  "brain_dump": "Ugh okay, today is completely packed so I need to get moving—first off, I need to go for a run for 30 minutes and make sure I finish it by 09:00, and I also have to go to the bank for 30 minutes by 11:00. I've got lunch with Sam set for 10:00 to 11:00, plus my seminar runs from 12:30 to 14:00, so the morning and early afternoon are super tight. Sometime today I also need to squeeze in 30 minutes to book a dentist appointment.\n\nFor academics, I have to spend 120 minutes to study for my statistics exam, and only after I'm done studying can I spend 90 minutes to do practice problems. As for meals, I need to buy groceries for 60 minutes before I can cook dinner, which takes another 60 minutes and absolutely has to be finished by 17:00. Then, right after cooking dinner, I have to spend 30 minutes to wash the dishes.",
+  "planted_schedule": [
+    {
+      "task_id": "t7",
+      "start": "08:00",
+      "end": "08:30"
+    },
+    {
+      "task_id": "t8",
+      "start": "09:30",
+      "end": "10:00"
+    },
+    {
+      "task_id": "t6",
+      "start": "11:00",
+      "end": "11:30"
+    },
+    {
+      "task_id": "t1",
+      "start": "11:30",
+      "end": "12:30"
+    },
+    {
+      "task_id": "t2",
+      "start": "14:00",
+      "end": "15:00"
+    },
+    {
+      "task_id": "t3",
+      "start": "15:00",
+      "end": "15:30"
+    },
+    {
+      "task_id": "t4",
+      "start": "15:30",
+      "end": "17:30"
+    },
+    {
+      "task_id": "t5",
+      "start": "17:30",
+      "end": "19:00"
+    }
+  ]
+}

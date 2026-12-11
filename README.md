@@ -271,7 +271,7 @@ Push. On example1-3, every optimizer returns `ok`, `validate == []`, and `cost <
 
 Prompt: [`prompt/person_C_llm_eval_demo.md`](prompt/person_C_llm_eval_demo.md)
 
-**Edits only:** `llm.py`, `app.py`, `data/scenarios/`, `cache/llm/`, `eval/make_scenarios.py`, `eval/baseline_llm.py`, `eval/extraction_accuracy.py`, `eval/full_system.py`, `tests/test_llm.py`, `notebooks/C_*.ipynb`, and `results/baseline_llm.csv`, `extraction_accuracy.csv`, `full_system.csv`, `violations*.png`. Never reimplements A's validator or B's optimizers; imports them. Until they land, `app.py` catches `NotImplementedError` and falls back to the example's `"reference_schedule"`, so the UI always demos. The API key comes from `GEMINI_API_KEY` and is never committed.
+**Edits only:** `llm.py`, `app.py`, `data/scenarios/`, `cache/llm/`, `eval/make_scenarios.py`, `eval/baseline_llm.py`, `eval/extraction_accuracy.py`, `eval/full_system.py`, `tests/test_llm.py`, `notebooks/C_*.ipynb`, and `results/baseline_llm.csv`, `extraction_accuracy.csv`, `full_system.csv`, `violations*.png`, `headline.png`. Never reimplements A's validator or B's optimizers; imports them. Until they land, `app.py` catches `NotImplementedError` and falls back to the example's `"reference_schedule"`, so the UI always demos. The API key comes from `GEMINI_API_KEY` and is never committed.
 
 | C receives | From | When |
 |---|---|---|
@@ -312,7 +312,7 @@ Prompt: [`prompt/person_C_llm_eval_demo.md`](prompt/person_C_llm_eval_demo.md)
 
 **3. LLM-alone baseline: ask the LLM to "make a schedule" for each scenario directly, then grade every one with A's validator. This produces your headline result early (1 hr)**
 
-- `llm_make_schedule(text, problem)`: Gemini gets the brain dump **plus the ground-truth task list (id, name, duration)** and the fixed events, and must return a JSON list of `{"task_id", "start", "end"}` for 08:00–22:00. Real ids measure scheduling ability only and make grading exact. Unparsable output is passed as-is, so `validate` reports `bad_format`.
+- `llm_make_schedule(text, problem, given_tasks=False)`: by default Gemini sees **only the brain dump**, the same input our system gets, and returns `{"task": name, "start", "end"}` blocks. The names are matched to the ground-truth ids (a long task done as one block is cut into its official parts), so it is graded against the same truth as our system. With `given_tasks=True` Gemini also gets the true task ids, durations and fixed events (measures scheduling only; kept as a second result). Unparsable output is passed as-is, so `validate` reports `bad_format`.
 - `eval/baseline_llm.py`: grade every scenario with `symbolic.validate(scenario["problem"], schedule)`. Save `results/baseline_llm.csv` (one row per violation: `scenario, feasible, type, task_ids, message`) and a summary: violations per scenario, % of scenarios with ≥ 1 violation, and whether the LLM admitted the 4 infeasible scenarios were impossible.
 
 **4. Extraction accuracy: compare `extract()` output with the ground truth (task count, durations, dependencies) (30 min)**
@@ -497,8 +497,9 @@ call_llm(prompt: str, system: str | None = None, json_mode: bool = True) -> str 
 extract(text: str) -> dict                                       # problem JSON; raises ExtractionError after 1 retry
 extract_change(text: str, problem: dict, schedule: list) -> dict  # change JSON
 split_long_tasks(problem: dict) -> dict
-llm_make_schedule(text: str, problem: dict) -> list              # LLM-alone baseline: brain dump + ground-truth task ids
-                                                                 # -> schedule JSON (best effort, may be invalid)
+llm_make_schedule(text: str, problem: dict, given_tasks: bool = False) -> list
+                                                                 # LLM-alone baseline from the brain dump only; problem is used
+                                                                 # only to map task names to ids -> schedule JSON (may be invalid)
 
 # app.py  (C): imports all three; Gradio UI only starts under `if __name__ == "__main__":`
 plan(problem: dict, method: str = "sa", seed: int = 0) -> dict   # check_feasibility -> solve_csp -> optimizer -> validate
